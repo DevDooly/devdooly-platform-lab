@@ -1,0 +1,307 @@
+{
+  "kind": "kafka-ha-durability",
+  "schemaVersion": 1,
+  "jarSha256": "55ed8e26de2bc59a28c6ac701657c2f4b6282f0adfc7959e7b2bc2a50b15ccc7",
+  "controller": {
+    "target": 101,
+    "markerAttempts": 1,
+    "markerReplicas": 3,
+    "replacement": 103,
+    "epochBefore": 1,
+    "epochAfter": 3,
+    "replacementAfterMs": 31489,
+    "catchUpMs": 4007,
+    "whileDown": {
+      "brokers": [
+        1,
+        2,
+        3
+      ],
+      "voters": [
+        101,
+        102,
+        103
+      ],
+      "controller": 103,
+      "epoch": 3,
+      "data": {
+        "leader": 1,
+        "replicas": [
+          1,
+          2,
+          3
+        ],
+        "isr": [
+          1,
+          2,
+          3
+        ],
+        "minIsr": 2,
+        "uncleanElection": false,
+        "replicaLag": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        }
+      },
+      "offsets": {
+        "leader": 1,
+        "replicas": [
+          1,
+          2,
+          3
+        ],
+        "isr": [
+          1,
+          2,
+          3
+        ],
+        "minIsr": 2,
+        "uncleanElection": false,
+        "replicaLag": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        }
+      },
+      "position": {
+        "committed": 2,
+        "lag": 0,
+        "end": 2
+      }
+    },
+    "metadataCommittedWhileDown": 173,
+    "isolatedVoterEnd": -1,
+    "returnedVoterEnd": 200,
+    "sameLogDirectory": true
+  },
+  "firstLoss": {
+    "brokers": [
+      1,
+      3
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 103,
+    "epoch": 3,
+    "data": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "3": 0
+      }
+    },
+    "offsets": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "3": 0
+      }
+    },
+    "position": {
+      "committed": 2,
+      "end": 2,
+      "lag": 0
+    }
+  },
+  "blocked": {
+    "brokers": [
+      1
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 103,
+    "epoch": 3,
+    "data": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0
+      }
+    },
+    "offsets": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0
+      }
+    },
+    "rejection": "NotEnoughReplicasException",
+    "workerState": "RETRYING",
+    "stage": "DISPATCH",
+    "lag": null,
+    "dispatch": "PENDING",
+    "exportStatus": "WAITING",
+    "newOutcomes": 0,
+    "retainedObjects": 7
+  },
+  "workResumedAfterMs": 4671,
+  "resumed": {
+    "brokers": [
+      1,
+      2
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 103,
+    "epoch": 3,
+    "data": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0
+      }
+    },
+    "offsets": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0
+      }
+    },
+    "position": {
+      "committed": 3,
+      "end": 3,
+      "lag": 0
+    }
+  },
+  "fullIsrAfterMs": 4282,
+  "recovered": {
+    "brokers": [
+      1,
+      2,
+      3
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 103,
+    "epoch": 3,
+    "data": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "offsets": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "position": {
+      "end": 3,
+      "committed": 3,
+      "lag": 0
+    }
+  },
+  "sameWorkerSession": true,
+  "sameJobAndSource": true,
+  "sameTopicIds": true,
+  "events": 1024,
+  "verifiedObjects": 9,
+  "records": 3,
+  "logSha256": "01102d7c5c7258b206ef97178ab26dae1a61a3995ca9f3f406cb97ac5f21e324",
+  "recordedAt": "2026-12-30T12:03:05.689Z"
+}

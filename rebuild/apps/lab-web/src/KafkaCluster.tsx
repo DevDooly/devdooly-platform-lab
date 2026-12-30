@@ -1,3 +1,4 @@
+import durability from '../../../docs/evidence/kafka-ha-durability.json';
 import { useState } from 'react';
 import failover from '../../../docs/evidence/kafka-ha-failover.json';
 import baseline from '../../../docs/evidence/kafka-ha-baseline.json';
@@ -89,14 +90,12 @@ export function ClusterView({ state }: { state: Cluster }) {
 }
 
 const sec = (ms: number) => (ms / 1000).toFixed(3) + '초';
-const modes = ['작업 리더', '소비 위치 리더'];
+type Step = { label: string; state: Cluster; metric: string; note: string; incident?: boolean };
 
-export default function KafkaCluster() {
-  const [scenario, selectScenario] = useState(0);
-  const [step, selectStep] = useState(1);
+function leaderSteps(scenario: number): Step[] {
   const test = failover.cases[scenario];
-  const item = modes[scenario];
-  const stages = [
+  const item = scenario === 0 ? '작업 리더' : '소비 위치 리더';
+  return [
     {
       label: '종료 직전',
       state: test.before,
@@ -105,6 +104,7 @@ export default function KafkaCluster() {
     },
     {
       label: '장애 중 처리',
+      incident: true,
       state: test.whileDown,
       metric: '리더 ' + test.target + ' → ' + test.replacement,
       note: `${test.target}번이 꺼져 있는 동안 ${item}는 ${test.replacement}번으로 바뀌었습니다. 종료 요청 후 ${sec(test.workCompletedAfterMs)}에 같은 워커의 새 작업 처리와 파일 저장, 미처리 0건을 확인했습니다.`,
@@ -120,19 +120,60 @@ export default function KafkaCluster() {
           : '복귀 전후의 메시지와 판정, 완료 시각이 모두 일치했습니다.'),
     },
   ];
+}
+
+const { controller, blocked } = durability;
+const minimum: Step[] = [
+  {
+    label: '한 대 중단',
+    state: durability.firstLoss,
+    metric: '쓰기 가능',
+    note: '컨트롤러가 모두 복귀한 뒤 브로커 2번을 중단했습니다. 두 토픽 모두 복제본이 두 개 남아 쓰기 조건을 충족합니다.',
+  },
+  {
+    label: '두 대 중단',
+    state: blocked,
+    metric: '쓰기 거부',
+    incident: true,
+    note: `3번도 중단하자 Kafka가 확인용 쓰기를 거절했습니다. 오류는 ${blocked.rejection}입니다. 실제 워커는 ${blocked.workerState} 상태로 원본을 보존하고, 새 판정은 ${blocked.newOutcomes}건이었습니다. 이때 워커의 지연 값은 알 수 없습니다.`,
+  },
+  {
+    label: '한 대 복귀',
+    state: durability.resumed,
+    metric: sec(durability.workResumedAfterMs),
+    note: `2번 재기동 요청 후 ${sec(durability.workResumedAfterMs)} 만에 같은 워커가 보류된 1,000건을 처리했습니다. 다시 접수하지 않았고, 3번은 계속 꺼져 있었습니다.`,
+  },
+  {
+    label: '모두 복귀',
+    state: durability.recovered,
+    metric: sec(durability.fullIsrAfterMs),
+    note: `3번 재기동 요청 후 ${sec(durability.fullIsrAfterMs)}에 두 토픽 모두 동기화됐습니다. 메시지 순서와 입력 지문, 원래 작업의 시작 시각을 확인했습니다.`,
+  },
+];
+
+const scenarios = [
+  { label: '작업 리더', stages: leaderSteps(0), at: failover.recordedAt },
+  { label: '소비 위치 리더', stages: leaderSteps(1), at: failover.recordedAt },
+  { label: '두 대 중단', stages: minimum, at: durability.recordedAt },
+];
+
+export default function KafkaCluster() {
+  const [scenario, selectScenario] = useState(0);
+  const [step, selectStep] = useState(1);
+  const { stages, at } = scenarios[scenario];
   const current = stages[step];
   return (
     <section className="panel rehearsal kafka-ha" aria-labelledby="ha-title">
       <div className="panel-top">
-        <h2 id="ha-title">Kafka 리더가 멈추면</h2>
-        <small>단일 호스트 · {failover.recordedAt.slice(0, 10)} UTC</small>
+        <h2 id="ha-title">Kafka 장애와 복제 복구</h2>
+        <small>단일 호스트 · {at.slice(0, 10)} UTC</small>
       </div>
       <p>
-        작업과 소비 위치는 서로 다른 토픽에 저장합니다. 각 토픽의 리더를 한 대씩 종료하고, 복귀를 기다리지
-        않고 새 작업을 넣었습니다. 같은 실행의 두 장애를 순서대로 살펴보세요.
+        작업과 소비 위치는 서로 다른 토픽에 저장합니다. 한 대가 멈추면 남은 두 대가 처리를 이어갑니다. 두 대가
+        멈추면 쓰기가 어떻게 달라지는지 비교해 보세요.
       </p>
       <div className="ha-modes" role="group" aria-label="장애 대상">
-        {modes.map((label, i) => (
+        {scenarios.map(({ label }, i) => (
           <button
             key={label}
             aria-pressed={scenario === i}
@@ -145,13 +186,17 @@ export default function KafkaCluster() {
           </button>
         ))}
       </div>
-      <div className="drill-steps ha-steps" role="group" aria-label="브로커 복제 단계">
-        {stages.map(({ label, metric, state }, i) => (
+      <div
+        className={stages.length === 3 ? 'drill-steps ha-steps' : 'drill-steps'}
+        role="group"
+        aria-label="브로커 복제 단계"
+      >
+        {stages.map(({ label, metric, state, incident }, i) => (
           <button
             key={label}
             aria-controls="ha-detail"
             aria-pressed={i === step}
-            data-incident={i === 1}
+            data-incident={!!incident}
             onClick={() => selectStep(i)}
           >
             <span>
@@ -168,14 +213,29 @@ export default function KafkaCluster() {
       </div>
       <p>
         ISR은 리더와 동기화된 복제본입니다. 쓰기에는 토픽마다 최소 {baseline.stage.data.minIsr}개가
-        필요합니다. 두 번의 장애를 마치고 메시지 {failover.records}건, 판정{' '}
+        필요합니다. 각 실험이 끝난 뒤 메시지 {failover.records}건, 판정{' '}
         {failover.events.toLocaleString('ko-KR')}건과 파일 {failover.verifiedObjects}개를 대조했습니다.
       </p>
       <p className="drill-links">
         <a href={repo + '/tests/integration/ha/README.md'}>직접 실행하기</a>
         <a href={repo + '/docs/evidence/kafka-ha-failover.json'}>리더 장애 기록</a>
+        <a href={repo + '/docs/evidence/kafka-ha-durability.json'}>쓰기 거부 기록</a>
         <a href={repo + '/docs/evidence/kafka-ha-baseline.json'}>기준 실행 원본</a>
       </p>
+      <details className="ha-control">
+        <summary>KRaft 리더가 멈춘 동안 메타데이터를 변경할 수 있었을까?</summary>
+        <p>
+          브로커 세 대를 모두 켠 상태에서 컨트롤러 {controller.target}번을 강제 종료했습니다.
+          {controller.replacement}번이 새 리더가 됐고 선출 세대는 {controller.epochBefore} →{' '}
+          {controller.epochAfter}로 바뀌었습니다. 새 토픽을 만들고 세 복제본이 동기화된 뒤 교정 작업을
+          처리했습니다.
+        </p>
+        <p>
+          기존 컨트롤러의 재기동 요청 후 {sec(controller.catchUpMs)}에 중단 중 확정된 위치{' '}
+          {controller.metadataCommittedWhileDown}까지 따라잡았음을 확인했습니다. 복귀 후 관측한 로그 끝은{' '}
+          {controller.returnedVoterEnd}입니다.
+        </p>
+      </details>
     </section>
   );
 }

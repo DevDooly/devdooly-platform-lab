@@ -18,6 +18,8 @@
 
 [리더 장애 실험](tests/integration/ha/README.md)은 `node tests/integration/ha/failover.mjs`로 실행한다. 브로커가 멈춘 채로 새 작업을 완료한 [두 기록](docs/evidence/kafka-ha-failover.json)을 확인한다. 복구 후에는 첫 번째 브로커에서 장애 중 메시지를 다시 읽는다.
 
+[쓰기 차단과 재개](docs/evidence/kafka-ha-durability.json)는 `node tests/integration/ha/durability.mjs`로 시험한다. 컨트롤러 리더 재선출을 확인한 뒤 브로커 두 대를 중단한다. 복제본이 한 개뿐이면 새 판정이 없어야 하고, 두 개가 되면 대기하던 작업을 마쳐야 한다.
+
 ## 두 워커로 장애 복구 확인하기
 
 [공개 실험 기록](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [실측 JSON](docs/evidence/worker-recovery.json) · [설계 근거](docs/adr/0002-worker.md)

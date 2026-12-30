@@ -25,7 +25,8 @@
 
 - [x] [브로커 3대와 별도 컨트롤러 3대](adr/0004-kafka-ha.md) 구성, 두 토픽의 실제 동기화 조건 확인과 [로그·결과 대조](evidence/kafka-ha-baseline.json)
 - [x] [작업·소비 위치 리더 중단 중 작업 완료와 복귀 후 복제본 재동기화](evidence/kafka-ha-failover.json)
-- [ ] 최소 동기화 수 미달 시 쓰기 차단과 원래 작업의 자동 재개
+- [x] [KRaft 리더 재선출과 메타데이터 복구, 동기화 수 미달 시 쓰기 차단과 보류 작업 재개](evidence/kafka-ha-durability.json)
+- [ ] 기존 볼륨 접근 없이 빈 저장소에서 누락된 복제본을 재구축하고 새 리더로 읽기·쓰기
 
 ## 단계별 판단 기준
 
