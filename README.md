@@ -17,6 +17,8 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 | [Spark와 Java의 판정이 같을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis) | 독립 SQL과 Java의 1,024행이 일치했습니다. Iceberg 병합·만료 후에도 공유 파일 2개가 남았고 Trino에서 전체 결과를 다시 읽었습니다. | [SQL](rebuild/tests/lakehouse/classify.sql) · [절차](rebuild/tests/lakehouse/README.md) · [실측](rebuild/docs/evidence/lakehouse.json) |
 | [구간이 겹치면 계산 시간도 달라질까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide) | 별도 Java 예제에서 고정 입력과 독립 기대값으로 두 알고리즘을 대조했습니다. JMH로 입력 분포와 크기를 바꾸며 12개 조합을 측정했습니다. | [실습](rebuild/benchmarks/README.md) · [Windows](rebuild/docs/evidence/intervals-windows.json) · [Linux](rebuild/docs/evidence/intervals-linux.json) |
 
+**[브로커 2대가 멈추면](rebuild/docs/evidence/kafka-ha-durability.json)** 동기화된 복제본이 한 개만 남습니다. Kafka가 쓰기를 거부했고 워커는 새 판정 없이 원본을 보존했습니다. 한 대만 다시 켜자 보류된 1,000건을 재접수 없이 처리했습니다. 별도 KRaft 리더 중단 구간에서도 두 컨트롤러가 메타데이터를 기록했고 복귀한 컨트롤러가 이를 따라잡았습니다.
+
 **[브로커와 처리 워커가 함께 멈춘 경우](rebuild/tests/integration/COMBINED.md)**도 확인했습니다. DB 커밋 직후 Kafka와 처리 JVM을 차례로 강제 종료했습니다. 대기 워커는 브로커가 꺼진 동안 621ms 만에 처리 권한을 이어받았습니다. Kafka 재기동 후 추가 발행 없이 남은 메시지 한 건을 처리했습니다. [측정 조건과 원문](rebuild/docs/evidence/combined-recovery.json)
 
 배포와 복구는 전용 단일 노드와 일회용 저장소에서 검증했습니다. 운영 미니 PC의 상태와 원본 프로젝트의 과거 결과는 [원본 분석](rebuild/docs/ORIGINAL.md)에서 구분합니다.

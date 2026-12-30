@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AlterConfigOp;
@@ -15,11 +16,16 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.admin.OffsetSpec;
 import org.apache.kafka.clients.admin.QuorumInfo;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.ElectionType;
 import org.apache.kafka.common.Node;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.config.ConfigResource;
+import org.apache.kafka.common.errors.NotEnoughReplicasException;
+import org.apache.kafka.common.errors.TopicExistsException;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.StringSerializer;
 import tools.jackson.databind.ObjectMapper;
 
 /** Independent of the application, its DB and its group. Never commits a consumer offset. */
@@ -53,6 +59,21 @@ class HaProbe {
                     new AlterConfigOp(new ConfigEntry("unclean.leader.election.enable", "false"), AlterConfigOp.OpType.SET));
             admin.incrementalAlterConfigs(Map.of(offsets, changes)).all().get();
         }
+        if (op.equals("marker")) {
+            // Commit one metadata change while the previous controller leader is down.
+            String marker = "ha-controller-check";
+            try {
+                admin.createTopics(List.of(new NewTopic(marker, 1, (short) 3))).all().get();
+            } catch (ExecutionException attempt) {
+                // A controller transition can break the reply to a successful creation.
+                if (!(attempt.getCause() instanceof TopicExistsException)) throw attempt;
+            }
+            var found = admin.describeTopics(List.of(marker)).allTopicNames().get().get(marker);
+            if (found.partitions().size() != 1 || found.partitions().getFirst().isr().size() != 3) {
+                throw new IllegalStateException("Marker topic not fully replicated");
+            }
+            result.put("markerReplicas", found.partitions().getFirst().isr().size());
+        }
         if (op.equals("prefer")) {
             admin.electLeaders(ElectionType.PREFERRED, java.util.Set.of(QUEUE)).all().get();
         }
@@ -64,7 +85,11 @@ class HaProbe {
         result.put("controller", quorum.leaderId());
         result.put("epoch", quorum.leaderEpoch());
         result.put("voters", quorum.voters().stream().map(QuorumInfo.ReplicaState::replicaId).sorted().toList());
-        if (op.equals("init")) return result;
+        var ends = new TreeMap<Integer, Long>();
+        for (var voter : quorum.voters()) ends.put(voter.replicaId(), voter.logEndOffset());
+        result.put("voterEnds", ends);
+        result.put("highWatermark", quorum.highWatermark());
+        if (op.equals("init") || op.equals("marker")) return result;
         var names = List.of(TOPIC, OFFSETS);
         var resources = names.stream().map(n -> new ConfigResource(ConfigResource.Type.TOPIC, n)).toList();
         var configs = admin.describeConfigs(resources).all().get();
@@ -91,7 +116,7 @@ class HaProbe {
                 "unclean", config.get("unclean.leader.election.enable").value(),
                 "replicaLag", behind));
         }
-        if (op.equals("topology")) return result;
+        if (op.equals("topology") || op.equals("reject")) return result;
         var group = admin.listConsumerGroupOffsets(GROUP).partitionsToOffsetAndMetadata().get();
         if (group.size() != 1) throw new IllegalStateException("Expected one committed partition");
         long position = group.get(QUEUE).offset();
@@ -121,15 +146,46 @@ class HaProbe {
         return rows;
     }
 
+    // An isolated producer distinguishes an explicit ISR rejection from a timeout. It is
+    // invoked only after observing one synchronized replica in our disposable cluster.
+    static String reject(String seeds) throws Exception {
+        try (var writer = new KafkaProducer<>(Map.<String, Object>of(
+                "bootstrap.servers", seeds, "acks", "all", "enable.idempotence", false, "retries", 0,
+                "request.timeout.ms", 4000, "max.block.ms", 8000, "delivery.timeout.ms", 7500),
+                new StringSerializer(), new StringSerializer())) {
+            try {
+                writer.send(new ProducerRecord<>(TOPIC, 0, "must-not-append", "0".repeat(64)))
+                        .get(10, TimeUnit.SECONDS);
+                throw new IllegalStateException("Broker accepted a write without enough replicas");
+            } catch (ExecutionException refused) {
+                if (!(refused.getCause() instanceof NotEnoughReplicasException)) throw refused;
+                return refused.getCause().getClass().getSimpleName();
+            }
+        }
+    }
+
     public static void main(String[] args) {
         String seeds = args[0], op = args[1];
         try (var admin = Admin.create(Map.<String, Object>of(
                 "bootstrap.servers", seeds, "request.timeout.ms", 3500,
-                "default.api.timeout.ms", op.equals("init") ? 25000 : 8000))) {
+                "default.api.timeout.ms", (op.equals("init") || op.equals("marker")) ? 25000 : 8000))) {
             if (!admin.describeCluster().clusterId().get().equals(args[2])) {
                 throw new IllegalStateException("Wrong test cluster");
             }
             var result = observe(admin, op);
+            if (op.equals("reject")) {
+                var survivors = (List<?>) result.get("brokers");
+                if (survivors.size() != 1 || !List.of(1, 2, 3).contains(survivors.getFirst())) {
+                    throw new IllegalStateException("Expected exactly one test broker");
+                }
+                for (var key : List.of("data", "offsets")) {
+                    var cfg = (Map<?, ?>) result.get(key);
+                    if (!cfg.get("isr").equals(survivors) || !cfg.get("minIsr").equals(2)) {
+                        throw new IllegalStateException("Unexpected ISR policy");
+                    }
+                }
+                result.put("refusal", reject(seeds));
+            }
             if (op.equals("audit")) result.put("records", audit(seeds));
             var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
             out.println("LAB_HA " + new ObjectMapper().writeValueAsString(result));

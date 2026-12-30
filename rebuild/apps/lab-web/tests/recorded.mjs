@@ -31,10 +31,10 @@ try {
     JSON.parse(await readFile(resolve(dist, link.slice(base.length)), 'utf8'));
   }
   const cluster = page.locator('.kafka-ha');
-  await cluster.getByRole('heading', { name: 'Kafka 리더가 멈추면' }).waitFor();
+  await cluster.getByRole('heading', { name: 'Kafka 장애와 복제 복구' }).waitFor();
   const modes = cluster.getByRole('group', { name: '장애 대상' }).getByRole('button');
   const steps = cluster.locator('[aria-controls="ha-detail"]');
-  assert.equal(await modes.count(), 2);
+  assert.equal(await modes.count(), 3);
   for (const scenario of [0, 1]) {
     await modes.nth(scenario).click();
     assert.equal(await steps.nth(1).getAttribute('aria-pressed'), 'true');
@@ -60,6 +60,29 @@ try {
       assert.equal(await metrics.last().innerText(), count + ' / ' + count);
     }
   }
+  await modes.nth(2).click();
+  const details = cluster.locator('#ha-detail');
+  const controller = cluster.locator('.ha-control');
+  for (const [n, [nodes, position]] of [
+    [2, '2 / 2'],
+    [1, '미측정'],
+    [2, '3 / 3'],
+    [3, '3 / 3'],
+  ].entries()) {
+    await steps.nth(n).click();
+    assert.equal(await details.locator('td[data-offline=true]').count(), 2 * (3 - nodes));
+    assert.equal(await details.locator('.drill-facts dd').last().innerText(), position);
+    if (n === 1) {
+      const text = await details.innerText();
+      assert.ok(
+        text.includes('NotEnoughReplicasException') && text.includes('RETRYING') && text.includes('0건'),
+      );
+    }
+  }
+  await controller.locator('summary').click();
+  assert.ok((await controller.innerText()).includes('중단 중 확정된 위치'));
+  await controller.locator('summary').click();
+  await modes.first().click();
   assert.ok((await cluster.innerText()).includes('1,024건'));
   console.log('Verified leader replacement, writes during each outage and full ISR recovery.');
   for (const [index, status] of ['Healthy', 'Healthy', 'Degraded', 'Healthy'].entries()) {

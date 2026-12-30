@@ -11,6 +11,7 @@
 - [정상 상태](evidence/kafka-ha-baseline.json)에서 작업과 소비 위치 토픽은 각각 복제본 3개, 최소 동기화 수 2개, ISR 3개였다. 독립 소비자가 처음부터 메시지 3개의 위치·키·값을 검사했고, 판정 1,024건과 객체 9개를 대조했다.
 - [상시 시연](../tests/integration/LIVE.md)은 첫 작업 후 교정본을 처리하고 대기 워커로 인계한 뒤 1,000건을 접수했다. 워커 세대 2에서 커밋 3/3과 lag 0을 관측했다.
 - [리더 중단 기록](evidence/kafka-ha-failover.json)에서 작업 리더와 소비 위치 리더를 각각 SIGKILL로 종료했다. 남은 두 대가 각각 2/2, 3/3까지 커밋하고 내보내기를 마쳤다. 복귀 후 ISR 3과 지연 0, 같은 토픽·저장 디렉터리와 기존 판정·시각을 확인했다. [시간의 측정 기준](../tests/integration/ha/README.md)
+- [컨트롤러와 최소 동기화 수 시험](evidence/kafka-ha-durability.json)에서 선출된 KRaft 리더가 확인용 토픽 생성을 처리했다. 별도 브로커 두 대 중단 시 확인용 발행은 `NotEnoughReplicasException`으로 거절됐다. 워커는 새 판정 없이 작업을 유지했고 한 대 재기동 후 같은 작업을 마쳤다. 최초 관리 요청 연결 오류와 재시도 방식은 [실행 안내](../tests/integration/ha/README.md)에 남겼다.
 
 ## 공개 실습과 Java 측정
 

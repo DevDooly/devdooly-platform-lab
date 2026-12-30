@@ -120,21 +120,21 @@
   }
 }
 
-.broker-handoff {
+:is(.broker-handoff, .ha-control) {
   border-top: 1px solid var(--line);
   padding-top: 16px;
   margin-top: 16px;
 }
-.broker-handoff summary {
+:is(.broker-handoff, .ha-control) summary {
   font-weight: 650;
   font-size: 16px;
   line-height: 1.5;
   color: #123c37;
 }
-.broker-handoff summary::marker {
+:is(.broker-handoff, .ha-control) summary::marker {
   color: var(--green);
 }
-.broker-handoff summary:hover {
+:is(.broker-handoff, .ha-control) summary:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

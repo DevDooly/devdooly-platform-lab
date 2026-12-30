@@ -112,3 +112,15 @@ export async function audit(lab, db, inspect, available, count, previous) {
 export function printReport(result) {
   console.log(JSON.stringify({ ...result, recordedAt: new Date().toISOString() }, null, 2));
 }
+
+// The failover and blank-disk drills deliberately take the first seed offline and read
+// from it after return. Establish the preferred assignment explicitly before the cut.
+export async function preferWorkLeader(ha) {
+  await until('first seed leads the fully replicated work partition', async () => {
+    const state = await ha.probe();
+    verifyTopology(state, ha.cluster);
+    if (state.data.leader === all[0]) return true;
+    await ha.probe('prefer');
+    return false;
+  });
+}
