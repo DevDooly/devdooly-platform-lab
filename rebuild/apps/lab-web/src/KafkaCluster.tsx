@@ -123,31 +123,34 @@ function leaderSteps(scenario: number): Step[] {
 }
 
 const { controller, blocked } = durability;
+const unavailable = (state: Cluster) => state.data.replicas.find((id) => !state.brokers.includes(id));
+const firstStopped = unavailable(durability.firstLoss);
+const lastStopped = unavailable(durability.resumed);
 const minimum: Step[] = [
   {
     label: '한 대 중단',
     state: durability.firstLoss,
     metric: '쓰기 가능',
-    note: '컨트롤러가 모두 복귀한 뒤 브로커 2번을 중단했습니다. 두 토픽 모두 복제본이 두 개 남아 쓰기 조건을 충족합니다.',
+    note: `컨트롤러가 모두 복귀한 뒤 브로커 ${firstStopped}번을 중단했습니다. 두 토픽 모두 복제본이 두 개 남아 쓰기 조건을 충족합니다.`,
   },
   {
     label: '두 대 중단',
     state: blocked,
     metric: '쓰기 거부',
     incident: true,
-    note: `3번도 중단하자 Kafka가 확인용 쓰기를 거절했습니다. 오류는 ${blocked.rejection}입니다. 실제 워커는 ${blocked.workerState} 상태로 원본을 보존하고, 새 판정은 ${blocked.newOutcomes}건이었습니다. 이때 워커의 지연 값은 알 수 없습니다.`,
+    note: `${lastStopped}번도 중단하자 Kafka가 확인용 쓰기를 거절했습니다. 오류는 ${blocked.rejection}입니다. 실제 워커는 ${blocked.workerState} 상태로 원본을 보존하고, 새 판정은 ${blocked.newOutcomes}건이었습니다. 이때 워커의 지연 값은 알 수 없습니다.`,
   },
   {
     label: '한 대 복귀',
     state: durability.resumed,
     metric: sec(durability.workResumedAfterMs),
-    note: `2번 재기동 요청 후 ${sec(durability.workResumedAfterMs)} 만에 같은 워커가 보류된 1,000건을 처리했습니다. 다시 접수하지 않았고, 3번은 계속 꺼져 있었습니다.`,
+    note: `${firstStopped}번 재기동 요청 후 ${sec(durability.workResumedAfterMs)} 만에 같은 워커가 보류된 1,000건을 처리했습니다. 다시 접수하지 않았고, ${lastStopped}번은 계속 꺼져 있었습니다.`,
   },
   {
     label: '모두 복귀',
     state: durability.recovered,
     metric: sec(durability.fullIsrAfterMs),
-    note: `3번 재기동 요청 후 ${sec(durability.fullIsrAfterMs)}에 두 토픽 모두 동기화됐습니다. 메시지 순서와 입력 지문, 원래 작업의 시작 시각을 확인했습니다.`,
+    note: `${lastStopped}번 재기동 요청 후 ${sec(durability.fullIsrAfterMs)}에 두 토픽 모두 동기화됐습니다. 메시지 순서와 입력 지문, 원래 작업의 시작 시각을 확인했습니다.`,
   },
 ];
 

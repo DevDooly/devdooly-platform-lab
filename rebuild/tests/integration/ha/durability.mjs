@@ -74,16 +74,20 @@ const report = await withLab(
     const initial = await audit(lab, db, inspect, all, 1);
     const controller = await controllerDrill(ha, lab, db, inspect, initial.state);
     const before = await inspect(all, 2);
-    assert.equal(before.data.leader, 1);
-    const [first, second] = all.filter((id) => id !== before.data.leader);
+    const survivor = before.data.leader;
+    const [first, second] = all.filter((id) => id !== survivor);
+    console.error('Keeping the current work leader ' + survivor + ' online.');
     ha.crash(first);
-    const two = await inspect([1, second], 2);
+    const two = await inspect(
+      all.filter((id) => id !== first),
+      2,
+    );
     ha.down(first);
     ha.crash(second);
-    const one = await inspect([1], 2, 'topology');
+    const one = await inspect([survivor], 2, 'topology');
     console.error('Both topics are down to one synchronized replica. Checking the exact broker rejection.');
     const rejected = await ha.probe('reject');
-    verifyTopology(rejected, ha.cluster, [1]);
+    verifyTopology(rejected, ha.cluster, [survivor]);
     assert.equal(rejected.refusal, 'NotEnoughReplicasException');
     const id = inputs[2];
     await submit(id);
@@ -116,7 +120,14 @@ const report = await withLab(
     const restart = ha.restart(first);
     await lab.completed(3);
     const workResumedAfterMs = elapsed(restart);
-    const resumed = await audit(lab, db, inspect, [1, first], 3, controller.state);
+    const resumed = await audit(
+      lab,
+      db,
+      inspect,
+      all.filter((n) => n !== second),
+      3,
+      controller.state,
+    );
     const job = resumed.state.jobs.find((row) => row.id === id);
     assert.equal(job.startedAt, pending.startedAt);
     assert.equal(job.sourceHash, pending.sourceHash);

@@ -1,15 +1,15 @@
 // Two independent leader losses, with a full return to ISR 3 between them.
 import assert from 'node:assert/strict';
 import { withLab, until } from '../fixture.mjs';
-import { all, audit, elapsed, observe, pair, printReport, publicState } from './checks.mjs';
+import { all, audit, elapsed, observe, pair, preferWorkLeader, printReport, publicState } from './checks.mjs';
 
 const report = await withLab(
   async ({ db, ha, jarSha256 }) => {
     const lab = await pair(db);
     const inspect = observe(ha);
     await lab.send(1);
+    await preferWorkLeader(ha);
     const initial = await audit(lab, db, inspect, all, 1);
-    assert.equal(initial.stage.data.leader, 1, 'First bootstrap seed must lead the work partition');
     const cases = [];
     let last = initial;
     for (const [topic, count] of [

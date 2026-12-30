@@ -174,10 +174,13 @@ class HaProbe {
             }
             var result = observe(admin, op);
             if (op.equals("reject")) {
-                if (!result.get("brokers").equals(List.of(1))) throw new IllegalStateException("Expected broker 1");
+                var survivors = (List<?>) result.get("brokers");
+                if (survivors.size() != 1 || !List.of(1, 2, 3).contains(survivors.getFirst())) {
+                    throw new IllegalStateException("Expected exactly one test broker");
+                }
                 for (var key : List.of("data", "offsets")) {
                     var cfg = (Map<?, ?>) result.get(key);
-                    if (!cfg.get("isr").equals(List.of(1)) || !cfg.get("minIsr").equals(2)) {
+                    if (!cfg.get("isr").equals(survivors) || !cfg.get("minIsr").equals(2)) {
                         throw new IllegalStateException("Unexpected ISR policy");
                     }
                 }

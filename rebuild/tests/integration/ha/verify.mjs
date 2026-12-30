@@ -90,12 +90,23 @@ export function verify(bundle, jar) {
   state(controller.whileDown, full, 2);
   measured(controller.replacementAfterMs, controller.catchUpMs);
   const blocked = durability.blocked;
-  state(durability.firstLoss, [1, 3], 2);
-  state(blocked, [1], null);
+  const survivor = blocked.data.leader;
+  check(full.includes(survivor));
+  const [first, second] = full.filter((id) => id !== survivor);
+  state(
+    durability.firstLoss,
+    full.filter((id) => id !== first),
+    2,
+  );
+  state(blocked, [survivor], null);
   check(blocked.rejection === 'NotEnoughReplicasException' && blocked.workerState === 'RETRYING');
   check(blocked.stage === 'DISPATCH' && blocked.lag === null && blocked.dispatch === 'PENDING');
   check(blocked.exportStatus === 'WAITING' && blocked.newOutcomes === 0 && blocked.retainedObjects === 7);
-  state(durability.resumed, [1, 2], 3);
+  state(
+    durability.resumed,
+    full.filter((id) => id !== second),
+    3,
+  );
   state(durability.recovered, full, 3);
   check(durability.sameJobAndSource === true);
   measured(durability.workResumedAfterMs, durability.fullIsrAfterMs);

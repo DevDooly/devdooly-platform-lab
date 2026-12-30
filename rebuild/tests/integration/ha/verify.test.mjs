@@ -72,3 +72,26 @@ for (const [name, corrupt] of [
     assert.throws(() => verify(reports), assert.AssertionError);
   });
 }
+
+for (const survivor of [1, 2, 3]) {
+  test('validate the ISR boundary for surviving broker ' + survivor, () => {
+    const data = loadReports();
+    const { firstLoss, blocked, resumed } = data.durability;
+    const [first, second] = [1, 2, 3].filter((id) => id !== survivor);
+    for (const [s, ids] of [
+      [firstLoss, [survivor, second]],
+      [blocked, [survivor]],
+      [resumed, [survivor, first]],
+    ]) {
+      s.brokers = ids.sort();
+      for (const t of [s.data, s.offsets]) {
+        t.isr = [...s.brokers];
+        t.leader = survivor;
+        t.replicaLag = Object.fromEntries(s.brokers.map((n) => [n, 0]));
+      }
+    }
+    verify(data);
+    blocked.offsets.isr = [first];
+    assert.throws(() => verify(data), assert.AssertionError);
+  });
+}
