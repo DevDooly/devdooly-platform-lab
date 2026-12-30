@@ -16,19 +16,23 @@ import org.springframework.stereotype.Component;
 @Component
 @Lazy
 class WorkerLoop {
-    static final String BROKER = "127.0.0.1:19092";
+    static KafkaDispatch transport(Environment env) {
+        return new KafkaDispatch(env.getProperty("lab.kafka.bootstrap", "127.0.0.1:19092"));
+    }
+
     private static final Logger log = LoggerFactory.getLogger(WorkerLoop.class);
     private final Environment env;
     private final WorkQueue queue;
     private final Pipeline pipeline;
     private final RunLedger ledger;
-    private final KafkaDispatch transport = new KafkaDispatch(BROKER);
+    private final KafkaDispatch transport;
     private final WorkerBarrier barrier;
     private volatile boolean stopping;
     private String stage = "IDLE";
 
     WorkerLoop(Environment env, WorkQueue queue, Pipeline pipeline, RunLedger ledger) {
         this.env = env;
+        this.transport = transport(env);
         this.queue = queue;
         this.pipeline = pipeline;
         this.ledger = ledger;

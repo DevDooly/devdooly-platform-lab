@@ -7,7 +7,7 @@ const samples = new Map([
   ['submit 43', 'synthetic-v1-seed-43'],
   ['submit max', 'synthetic-v2-seed-42'],
 ]);
-const help = '명령어   submit 42  |  submit 43  |  submit max  |  status  |  handoff  |  exit';
+const help = '명령어   submit 42  |  submit 43  |  submit max  |  status  |  cluster  |  handoff  |  exit';
 
 async function* terminal() {
   const lines = createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity });
@@ -24,7 +24,7 @@ async function* terminal() {
 }
 
 // The session accepts commands, never shell text, credentials or caller-supplied job IDs.
-export async function live({ startApi, launch, until }, commands, print = console.log) {
+export async function live({ startApi, launch, until }, commands, print = console.log, ha) {
   const api = await startApi();
   let active = launch('worker');
   let generation = 0;
@@ -85,6 +85,9 @@ export async function live({ startApi, launch, until }, commands, print = consol
     } else if (command === 'status') {
       const { state, stage, generation, heartbeatAt, lag, lagObservedAt } = await api.get(observation);
       print(JSON.stringify({ state, stage, generation, heartbeatAt, lag, lagObservedAt }));
+    } else if (command === 'cluster' && ha) {
+      const { publicState } = await import('./ha/checks.mjs');
+      print(JSON.stringify(publicState(await ha.probe())));
     } else if (command === 'handoff') {
       await active.stop();
       active = standby;
@@ -95,5 +98,5 @@ export async function live({ startApi, launch, until }, commands, print = consol
 
 if (import.meta.main) {
   const fixture = await import('./fixture.mjs');
-  await fixture.withLab(() => live(fixture, terminal()));
+  await fixture.withLab(({ ha }) => live(fixture, terminal(), console.log, ha), { multiBroker: true });
 }

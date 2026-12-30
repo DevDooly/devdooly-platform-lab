@@ -1,0 +1,49 @@
+.ha-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 18px;
+  margin: 18px 0 8px;
+}
+.ha-summary span {
+  color: var(--dim);
+}
+.kafka-ha .ha-nodes {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  table-layout: fixed;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.kafka-ha .ha-nodes :is(th, td) {
+  padding: 10px 4px;
+  text-align: center;
+  line-height: 1.4;
+  border: 0;
+  white-space: normal;
+  color: #354b51;
+}
+.ha-nodes thead th {
+  background: #f5f8f8;
+}
+.kafka-ha .ha-nodes tbody :is(th, td) {
+  border-top: 1px solid var(--line);
+}
+.kafka-ha .ha-nodes [data-leader='true'] {
+  color: #05624e;
+  background: #e1f6ed;
+  font-weight: 700;
+}
+.kafka-ha .ha-nodes [data-offline='true'] {
+  color: #9e371d;
+  background: #fff1ea;
+}
+@media (max-width: 520px) {
+  .kafka-ha .ha-nodes :is(th, td) {
+    padding: 10px 1px;
+    font-size: 12px;
+  }
+}

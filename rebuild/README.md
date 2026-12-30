@@ -10,6 +10,12 @@
 
 [배포 실험](docs/DELIVERY.md)에서 Jenkins의 지문 검사, Argo CD 자동 동기화, 준비 실패와 Git 복귀를 확인한다. [실제 보고서](docs/evidence/k3s-rollback.json)의 `releases`에서 기준 이미지 A의 지문을 찾고 `stages`의 처음과 마지막 Pod가 사용한 지문과 비교한다. GitHub Pages [플랫폼 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)에서 네 단계를 선택해 당시 상태를 볼 수 있다.
 
+## 세 브로커에서 작업과 소비 위치 확인하기
+
+[구성 근거](docs/adr/0004-kafka-ha.md) · [재현 순서](tests/integration/ha/README.md) · [실측 원본](docs/evidence/kafka-ha-baseline.json)
+
+상시 시연은 브로커 3대와 전용 KRaft 컨트롤러 3대를 사용한다. `node tests/integration/ha/baseline.mjs`로 두 토픽의 리더와 동기화된 복제본을 직접 확인한다. 결과와 파일 지문을 대조한 뒤 그룹에 참여하지 않는 별도 소비자가 로그의 순서와 내용까지 읽는다.
+
 ## 두 워커로 장애 복구 확인하기
 
 [공개 실험 기록](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [실측 JSON](docs/evidence/worker-recovery.json) · [설계 근거](docs/adr/0002-worker.md)

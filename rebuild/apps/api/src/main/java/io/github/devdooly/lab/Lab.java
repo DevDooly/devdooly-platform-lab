@@ -75,7 +75,7 @@ public class Lab {
                                 throw new IllegalStateException("Use a dedicated database for batch jobs");
                             }
                             queue.beginBatch();
-                            pipelines.getObject().reconcile(new KafkaDispatch(WorkerLoop.BROKER)::deliver);
+                            pipelines.getObject().reconcile(WorkerLoop.transport(env)::deliver);
                         }
                     } else {
                         pipelines.getObject().reconcile(java.util.Map::forEach);

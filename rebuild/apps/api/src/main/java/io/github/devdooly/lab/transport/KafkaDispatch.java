@@ -1,6 +1,7 @@
 package io.github.devdooly.lab.transport;
 
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -20,7 +21,7 @@ import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 
-/** 로컬 단일 worker 전용. process는 재전달을 허용하고 DB 커밋을 끝낸 뒤 반환해야 한다. */
+/** 하나의 활성 worker와 로컬 브로커 전용. process는 재전달을 허용하고 DB 커밋을 끝낸 뒤 반환해야 한다. */
 public final class KafkaDispatch {
     private static final TopicPartition QUEUE = new TopicPartition("lab-rebuild-v1", 0);
     private static final String GROUP = "lab-rebuild-worker-v1";
@@ -33,9 +34,16 @@ public final class KafkaDispatch {
     private final String bootstrap;
 
     public KafkaDispatch(String bootstrapServers) {
-        var local = LOCAL.matcher(bootstrapServers == null ? "" : bootstrapServers);
-        if (!local.matches() || Integer.parseInt(local.group(1)) > 65535) {
-            throw new IllegalArgumentException("로컬 Kafka 주소와 포트를 지정하세요.");
+        var seeds = bootstrapServers == null ? new String[0] : bootstrapServers.split(",", -1);
+        if (seeds.length < 1 || seeds.length > 3) {
+            throw new IllegalArgumentException("로컬 Kafka 접속 주소는 1~3개까지 지정할 수 있습니다.");
+        }
+        var seen = new HashSet<String>();
+        for (var seed : seeds) {
+            var local = LOCAL.matcher(seed);
+            if (!local.matches() || Integer.parseInt(local.group(1)) > 65535 || !seen.add(seed)) {
+                throw new IllegalArgumentException("중복 없이 로컬 Kafka 주소와 포트를 지정하세요.");
+            }
         }
         this.bootstrap = bootstrapServers;
     }
