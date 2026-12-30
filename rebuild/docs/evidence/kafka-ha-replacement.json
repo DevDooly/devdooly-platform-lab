@@ -1,0 +1,253 @@
+{
+  "kind": "kafka-ha-replacement",
+  "schemaVersion": 1,
+  "jarSha256": "55ed8e26de2bc59a28c6ac701657c2f4b6282f0adfc7959e7b2bc2a50b15ccc7",
+  "target": 1,
+  "originalStayedOffline": true,
+  "newContainer": true,
+  "verifiedEmptyVolume": true,
+  "newDirectory": true,
+  "sameBrokerId": true,
+  "sameTopicIds": true,
+  "sameWorkerSession": true,
+  "before": {
+    "brokers": [
+      1,
+      2,
+      3
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 101,
+    "epoch": 1,
+    "data": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "offsets": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "position": {
+      "committed": 1,
+      "end": 1,
+      "lag": 0
+    }
+  },
+  "whileDown": {
+    "brokers": [
+      2,
+      3
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 101,
+    "epoch": 1,
+    "data": {
+      "leader": 2,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "2": 0,
+        "3": 0
+      }
+    },
+    "offsets": {
+      "leader": 2,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "2": 0,
+        "3": 0
+      }
+    },
+    "position": {
+      "lag": 0,
+      "committed": 2,
+      "end": 2
+    }
+  },
+  "beforeHash": "cb3d1d0df22ac029e27d6e6f502e2319635260d8465ed1ad91118cb2686c06e5",
+  "provisionAndSyncMs": 6203,
+  "preferredElectionRequested": true,
+  "rebuilt": {
+    "brokers": [
+      1,
+      2,
+      3
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 101,
+    "epoch": 1,
+    "data": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "offsets": {
+      "leader": 2,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "position": {
+      "end": 2,
+      "committed": 2,
+      "lag": 0
+    }
+  },
+  "rebuiltHash": "cb3d1d0df22ac029e27d6e6f502e2319635260d8465ed1ad91118cb2686c06e5",
+  "afterWrite": {
+    "brokers": [
+      1,
+      2,
+      3
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 101,
+    "epoch": 1,
+    "data": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "offsets": {
+      "leader": 2,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "position": {
+      "end": 3,
+      "committed": 3,
+      "lag": 0
+    }
+  },
+  "events": 1024,
+  "verifiedObjects": 9,
+  "records": 3,
+  "logSha256": "01102d7c5c7258b206ef97178ab26dae1a61a3995ca9f3f406cb97ac5f21e324",
+  "recordedAt": "2026-12-30T12:06:55.780Z"
+}

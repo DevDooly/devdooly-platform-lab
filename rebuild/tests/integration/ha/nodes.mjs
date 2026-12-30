@@ -128,7 +128,7 @@ export function verifyTopology(state, cluster, available = brokers) {
 }
 
 // Never accept container names, volume paths or Docker addresses from a caller.
-function faultControl(nodes, docker, image, label, cluster) {
+function faultControl(nodes, docker, image, label, cluster, provisionNode, until) {
   const interrupted = new Map();
   function node(n) {
     assert.ok(nodes.has(n), 'Unknown node');
@@ -172,19 +172,74 @@ function faultControl(nodes, docker, image, label, cluster) {
     interrupted.delete(n);
     return started;
   }
-  return { crash, down, restart };
+  function anonymousVolume(id) {
+    const info = JSON.parse(docker(['inspect', '--type', 'container', '--format', '{{json .}}', id]));
+    assert.equal(info.Id, id);
+    assert.equal('devdooly.rebuild.it=' + info.Config.Labels['devdooly.rebuild.it'], label);
+    assert.equal(info.Config.Image, image);
+    const data = info.Mounts.filter((m) => m.Destination === storage);
+    assert.equal(data.length, 1);
+    assert.equal(data[0].Type, 'volume');
+    assert.match(data[0].Name, /^[0-9a-f]{64}$/);
+    return data[0].Name;
+  }
+  async function replace(n) {
+    assert.ok(brokers.includes(n) && interrupted.size === 1, 'Replace one stopped broker only');
+    down(n);
+    const prior = node(n).id;
+    const originalVolume = anonymousVolume(prior);
+    const oldDirectory = interrupted.get(n);
+    const started = performance.now();
+    const fresh = provisionNode(n, true);
+    assert.notEqual(fresh, prior);
+    const freshVolume = anonymousVolume(fresh);
+    assert.notEqual(freshVolume, originalVolume);
+    // Keep the stopped original intact until fixture cleanup. The new broker has no access to it.
+    docker([
+      'run',
+      '--rm',
+      '--pull=never',
+      '--network=none',
+      '--label',
+      label,
+      '--volumes-from',
+      fresh + ':ro',
+      '--entrypoint',
+      '/bin/sh',
+      image,
+      '-ec',
+      'test -d /var/lib/kafka/data && entries=$(ls -A /var/lib/kafka/data) && test -z "$entries"',
+    ]);
+    assert.equal(docker(['start', fresh]), fresh);
+    nodes.set(n, fresh);
+    const newDirectory = await until('new local log for the same node ID', () => directory(n));
+    assert.notEqual(newDirectory, oldDirectory);
+    interrupted.delete(n);
+    function verifyIsolation() {
+      assert.equal(node(n).id, fresh);
+      assert.equal(directory(n), newDirectory);
+      assert.equal(anonymousVolume(fresh), freshVolume);
+      assert.equal(anonymousVolume(prior), originalVolume);
+      assert.equal(
+        docker(['inspect', '--type', 'container', '--format', '{{.State.Status}}', prior]),
+        'exited',
+      );
+    }
+    return { started, verifyIsolation };
+  }
+  return { crash, down, restart, replace };
 }
 
 export function createCluster({ create, image, dir, until, docker, label }) {
   const nodes = new Map();
   const cluster = uuid();
   const voters = controllers.map((n) => n + '@' + control(n) + ':' + uuid()).join(',');
-  for (const n of [...controllers, ...brokers]) {
+  function provisionNode(n, replacement = false) {
     const ctrl = controllers.includes(n);
     const alias = (ctrl ? 'control' : 'broker') + n;
     const port = ctrl ? null : brokerPorts[n - 1] + ':19092';
-    const id = create(
-      alias,
+    return create(
+      replacement ? alias + '-fresh' : alias,
       port,
       {
         LAB_PROPERTIES: properties(n, ctrl),
@@ -197,8 +252,8 @@ export function createCluster({ create, image, dir, until, docker, label }) {
       image,
       ['-ec', start],
     );
-    nodes.set(n, id);
   }
+  for (const n of [...controllers, ...brokers]) nodes.set(n, provisionNode(n));
   const { compile, probe } = observer(dir, cluster);
   async function prepare() {
     await compile();
@@ -213,6 +268,12 @@ export function createCluster({ create, image, dir, until, docker, label }) {
     });
   }
   return {
-    ha: { bootstrap, prepare, probe, cluster, ...faultControl(nodes, docker, image, label, cluster) },
+    ha: {
+      bootstrap,
+      prepare,
+      probe,
+      cluster,
+      ...faultControl(nodes, docker, image, label, cluster, provisionNode, until),
+    },
   };
 }
