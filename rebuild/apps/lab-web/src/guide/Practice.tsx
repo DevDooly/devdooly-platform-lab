@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { recorded } from '../model.ts';
 
 const repo = 'https://github.com/DevDooly/devdooly-platform-lab/blob/main/rebuild/';
 const drills = [
@@ -48,6 +49,10 @@ export default function Practice() {
   const [index, select] = useState(0);
   const [choice, choose] = useState<number>();
   const drill = drills[index];
+  const destination =
+    drill.page === 'platform' && !recorded
+      ? 'https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform'
+      : '#' + drill.page;
   return (
     <section className="guide-panel practice" aria-labelledby="practice-title">
       <h3 id="practice-title">장애 기록 읽어 보기</h3>
@@ -83,7 +88,7 @@ export default function Practice() {
         )}
       </div>
       <div className="guide-result">
-        <a href={'#' + drill.page}>실측 화면 보기</a>
+        <a href={destination}>실측 화면 보기</a>
         <a href={repo + drill.source}>재현 순서 ↗</a>
       </div>
     </section>

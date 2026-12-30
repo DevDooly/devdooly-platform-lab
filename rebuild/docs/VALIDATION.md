@@ -30,6 +30,12 @@ Windows와 Ubuntu 러너에서 각각 측정했고 Java 소스와 POM의 지문,
 - DB 커밋 후 Kafka 처리 위치를 남기기 직전의 상태를 백업했다. 원본 볼륨을 삭제한 뒤 새 환경에 복원했다. 앱이 없는 상태에서 확인한 커밋 위치와 끝은 2/3이었다. 워커 시작 후 4.634초 만에 3/3이 됐다. 이전 처리 시각, 판정 1,024건과 기존 객체 7개의 바이트가 같았고 객체 두 개가 추가됐다.
 - 위 수치는 [공개한 로컬 표본](evidence/kafka-recovery.json)의 값이다. 같은 시험을 웹 화면이 포함된 JAR과 Ubuntu에서도 반복했다. 두 실행에서도 워커 시작 직전 2/3과 처리 후 3/3을 확인했다. 정지 백업과 새 환경 준비에 걸린 시간은 제외했다. 단일 노드 실험이며 복제본 전환은 다루지 않는다. 이번 변경에서 Java 테스트 47개를 통과했다.
 
+## DB 커밋 직후 Kafka와 처리 워커의 동시 장애
+
+[복합 장애 순서](../tests/integration/COMBINED.md) · [실제 수치](evidence/combined-recovery.json)
+
+브로커를 강제 종료한 뒤 처리 중인 JVM도 종료했다. 621ms 뒤 미리 대기한 워커가 3세대로 승격됐다. 브로커가 꺼진 동안 처리 슬롯 한 개가 유지됐고 남은 메시지 수는 미관측이었다. 브로커 재기동 요청 후 14.111초, 최초 강제 종료 요청 후 27.424초에 슬롯 해제와 lag 0을 확인했다. 기존 작업 처리 시각, 1,024행과 일곱 객체의 바이트가 유지됐다. 로그 끝은 3에 머물렀고 커밋 위치만 2에서 3으로 전진했다.
+
 ## 상시 워커와 대기 워커의 자동 인계
 
 Windows에서 API와 두 대의 워커를 별도 Java 프로세스로 실행했다. 매 시험에서 대기 상태를 먼저 확인했다. 처리 JVM의 강제 종료 요청부터 승격 로그 수신, 이어서 API에서 저장 완료·슬롯 해제·lag 0을 확인하기까지의 경과 시간이다. 지점별 한 번의 측정이며 인계 시간 보장값은 아니다.
@@ -78,6 +84,7 @@ node tests/integration/restart.mjs
 node tests/integration/recovery.mjs
 node tests/integration/restore.mjs
 node tests/integration/kafka-recovery.mjs
+node tests/integration/combined.mjs
 python3 -B tests/lakehouse/run.py
 ```
 

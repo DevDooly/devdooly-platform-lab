@@ -1,6 +1,7 @@
 // Each half owns its own Docker network, MariaDB, Garage and single-node KRaft broker.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { view, jobs, submit, ready, dbState } from './worker-steps.mjs';
 import {
   dump,
   expected,
@@ -13,48 +14,13 @@ import {
   restoreObject,
   snapshot,
   startApi,
-  until,
   withLab,
 } from './fixture.mjs';
 
 const [first, second, third] = Object.keys(expected);
-const view = '/api/worker/observation';
-const jobs = '/api/jobs/observation';
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const elapsed = (start) => Math.round(performance.now() - start);
 const cut = { committed: 2, end: 3, lag: 1 };
-
-async function submit(id) {
-  const child = launch('submit', { id });
-  await until('submit exit', () => child.exited);
-  if (child.code !== 0) throw child.failure();
-  assert.ok(child.stdout.includes('LAB_SUBMITTED'));
-}
-
-async function ready(api, worker, count, generation) {
-  return worker.waitFor('work delivered, exported and committed', async () => {
-    const o = await api.get(view);
-    return (
-      o.generation === generation &&
-      o.state === 'IDLE' &&
-      !o.activeRunId &&
-      o.items.length === count &&
-      o.items.every(
-        (w) => w.admission === 'RELEASED' && w.dispatch === 'COMMITTED' && w.exportStatus === 'EXPORTED',
-      ) &&
-      (count === 0 || (o.lag === 0 && Date.parse(o.lagObservedAt) >= Date.parse(o.items[0].submittedAt))) &&
-      o
-    );
-  });
-}
-
-async function dbState(api) {
-  const observations = (await api.get(jobs)).items;
-  const runs = (await api.get('/api/demo/runs')).items;
-  const outcomes = {};
-  for (const { id } of runs) outcomes[id] = (await api.get('/api/demo/runs/' + id)).outcomes;
-  return { jobs: observations, runs, outcomes };
-}
 
 async function interruptBroker({ broker, db, controller }, api) {
   const worker = launch('worker');
