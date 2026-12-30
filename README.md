@@ -17,6 +17,8 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 | [Spark와 Java의 판정이 같을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis) | 독립 SQL과 Java의 1,024행이 일치했습니다. Iceberg 병합·만료 후에도 공유 파일 2개가 남았고 Trino에서 전체 결과를 다시 읽었습니다. | [SQL](rebuild/tests/lakehouse/classify.sql) · [절차](rebuild/tests/lakehouse/README.md) · [실측](rebuild/docs/evidence/lakehouse.json) |
 | [구간이 겹치면 계산 시간도 달라질까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide) | 별도 Java 예제에서 고정 입력과 독립 기대값으로 두 알고리즘을 대조했습니다. JMH로 입력 분포와 크기를 바꾸며 12개 조합을 측정했습니다. | [실습](rebuild/benchmarks/README.md) · [Windows](rebuild/docs/evidence/intervals-windows.json) · [Linux](rebuild/docs/evidence/intervals-linux.json) |
 
+**[K3s 노드 한 대가 통째로 멈추면](rebuild/tests/nodes/)** Linux 가상 머신 세 대에서 내장 etcd 리더가 있는 VM의 전원을 끄고, 남은 두 서버에서 새 기록을 쓰고 읽습니다. 복귀한 노드가 중단 중 쓴 기록을 읽는지도 검사합니다. [검증 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-nodes.yml)
+
 **[브로커 2대가 멈추면](rebuild/docs/evidence/kafka-ha-durability.json)** 동기화된 복제본이 한 개만 남습니다. Kafka가 쓰기를 거부했고 워커는 새 판정 없이 원본을 보존했습니다. 한 대만 다시 켜자 보류된 1,000건을 재접수 없이 처리했습니다. 별도 KRaft 리더 중단 구간에서도 두 컨트롤러가 메타데이터를 기록했고 복귀한 컨트롤러가 이를 따라잡았습니다.
 
 **[원래 볼륨을 잃으면](rebuild/docs/evidence/kafka-ha-replacement.json)** 중단된 브로커를 빈 볼륨의 새 컨테이너로 교체합니다. 원래 노드를 계속 꺼 둔 채 두 토픽을 복제했고, 새 리더에서 이전 메시지를 다시 읽고 1,000건을 추가 처리했습니다. [재현 절차와 측정 조건](rebuild/tests/integration/ha/README.md)
