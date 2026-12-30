@@ -1,0 +1,133 @@
+{
+  "kind": "local-worker-recovery",
+  "schemaVersion": 1,
+  "jarSha256": "bc59879a3bb5a42f386bb7f3a7bb55c2dbf8a57c28a85992cb9a30c8bef0d493",
+  "ownership": {
+    "secondRejected": true,
+    "survivedApiRestart": true,
+    "heartbeatAdvanced": true
+  },
+  "cases": [
+    {
+      "id": "synthetic-v1-seed-42",
+      "barrier": "BEFORE_DB_COMMIT",
+      "originalGeneration": 1,
+      "standbyReadyBeforeSubmit": true,
+      "forcedExit": true,
+      "promotedAfterMs": 338,
+      "sameStandbyPromoted": true,
+      "lockOwnerChanged": true,
+      "interrupted": {
+        "admission": "ACTIVE",
+        "dispatch": "PENDING",
+        "exportStatus": "WAITING",
+        "rows": 0,
+        "raw": true,
+        "result": false,
+        "failures": false,
+        "kafka": {
+          "committed": null,
+          "end": 1,
+          "lag": null
+        }
+      },
+      "recovered": {
+        "generation": 2,
+        "recoveredAfterMs": 1814,
+        "state": "IDLE",
+        "lag": 0,
+        "admission": "RELEASED",
+        "dispatch": "COMMITTED",
+        "exportStatus": "EXPORTED",
+        "rows": 12,
+        "verifiedObjects": 3,
+        "kafka": {
+          "committed": 1,
+          "end": 1,
+          "lag": 0
+        }
+      }
+    },
+    {
+      "id": "synthetic-v1-seed-43",
+      "barrier": "AFTER_DB_COMMIT",
+      "originalGeneration": 3,
+      "standbyReadyBeforeSubmit": true,
+      "forcedExit": true,
+      "promotedAfterMs": 131,
+      "sameStandbyPromoted": true,
+      "lockOwnerChanged": true,
+      "interrupted": {
+        "admission": "ACTIVE",
+        "dispatch": "PENDING",
+        "exportStatus": "PENDING",
+        "rows": 12,
+        "raw": true,
+        "result": false,
+        "failures": false,
+        "kafka": {
+          "committed": 1,
+          "end": 2,
+          "lag": 1
+        }
+      },
+      "recovered": {
+        "generation": 4,
+        "recoveredAfterMs": 1267,
+        "state": "IDLE",
+        "lag": 0,
+        "admission": "RELEASED",
+        "dispatch": "COMMITTED",
+        "exportStatus": "EXPORTED",
+        "rows": 12,
+        "verifiedObjects": 6,
+        "kafka": {
+          "committed": 2,
+          "end": 2,
+          "lag": 0
+        }
+      }
+    },
+    {
+      "id": "synthetic-v2-seed-42",
+      "barrier": "BETWEEN_FILES",
+      "originalGeneration": 5,
+      "standbyReadyBeforeSubmit": true,
+      "forcedExit": true,
+      "promotedAfterMs": 165,
+      "sameStandbyPromoted": true,
+      "lockOwnerChanged": true,
+      "interrupted": {
+        "admission": "ACTIVE",
+        "dispatch": "COMMITTED",
+        "exportStatus": "PENDING",
+        "rows": 1000,
+        "raw": true,
+        "result": true,
+        "failures": false,
+        "kafka": {
+          "committed": 3,
+          "end": 3,
+          "lag": 0
+        }
+      },
+      "recovered": {
+        "generation": 6,
+        "recoveredAfterMs": 1330,
+        "state": "IDLE",
+        "lag": 0,
+        "admission": "RELEASED",
+        "dispatch": "COMMITTED",
+        "exportStatus": "EXPORTED",
+        "rows": 1000,
+        "verifiedObjects": 9,
+        "kafka": {
+          "committed": 3,
+          "end": 3,
+          "lag": 0
+        }
+      }
+    }
+  ],
+  "evidenceRecordedAt": "2026-12-30T09:06:30.866Z"
+}

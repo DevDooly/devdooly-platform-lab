@@ -14,6 +14,8 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 [실측 JSON](rebuild/docs/evidence/worker-recovery.json) · [설계와 한계](rebuild/docs/adr/0002-worker.md) · [Docker 재현 절차](rebuild/tests/integration/README.md) · [직접 작업 접수하기](rebuild/tests/integration/LIVE.md)
 
+**백업 복원**도 별도로 검증했습니다. 원본 Docker 환경을 정리하고 새 MariaDB와 빈 Garage 버킷에 복원한 뒤 처리 시각·판정·파일 내용을 대조했습니다. Kafka 로그는 복원 대상에서 제외했습니다. [복원 결과](rebuild/docs/evidence/batch-restore.json) · [재현 절차](rebuild/tests/integration/RESTORE.md)
+
 ## 기술을 이해하고 다시 구성하는 길잡이
 
 [기술 문서](https://devdooly.github.io/devdooly-platform-lab/handbook/)는 장·절 목차를 따라 전체 흐름, 각 기술의 역할과 적용 예, 바꿀 코드·설정과 검증 순서를 읽는 안내서입니다.

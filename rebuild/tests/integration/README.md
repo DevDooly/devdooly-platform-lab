@@ -1,6 +1,8 @@
 # 로컬 통합 검증
 
-두 시험은 각각 새 MariaDB·Kafka·Garage 컨테이너와 전용 네트워크를 만든다. `restart.mjs`는 처리 완료 후 앱 JVM을 다시 기동한다. `recovery.mjs`는 API와 worker를 분리하고 처리 중인 worker JVM을 강제로 종료한다. 한 시험의 여러 JVM은 동일한 저장 상태를 공유한다.
+각 시험은 새 MariaDB·Kafka·Garage 컨테이너와 전용 네트워크를 만든다. `restart.mjs`는 처리 완료 후 앱 JVM을 다시 기동한다. `recovery.mjs`는 API와 worker를 분리하고 처리 중인 worker JVM을 강제로 종료한다. 한 시험의 여러 JVM은 동일한 저장 상태를 공유한다.
+
+두 환경 사이의 [DB·객체 복원 시험](RESTORE.md)과 [대기 worker 인계 시연](LIVE.md)은 별도 절차를 따른다.
 
 ## 실행
 
@@ -12,11 +14,12 @@ docker pull mariadb:11.8.9@sha256:6422478cb8e159f080fb1d8ccf65101e26fe51385787fd
 docker pull dxflrs/garage@sha256:0d7c74fc8ca6fef68a5a941c0e7558c8b1e92ba3588fa7505400e1350456c796
 ```
 
-프로젝트 루트에서 API를 빌드한 뒤 두 시험을 하나씩 실행한다. 별도 JAR은 마지막 인자로 경로를 넘긴다.
+`rebuild/`에서 앱을 빌드한 뒤 시험을 하나씩 실행한다. [복원 시험](RESTORE.md)은 원본과 복원 대상을 별도 환경에서 검증한다. 별도 JAR은 마지막 인자로 경로를 넘긴다.
 
 ```sh
 node tests/integration/restart.mjs
 node tests/integration/recovery.mjs
+node tests/integration/restore.mjs
 ```
 
 기본 JAR은 `apps/api/target/lab.jar`다. 테스트는 JAR을 임시 디렉터리로 복사한다. DB 암호와 Garage 키는 매번 새로 발급하고 출력하지 않는다. 기존 서비스에 영향을 주지 않도록 `127.0.0.1`의 13306·13900·19092 중 사용 중인 포트가 있으면 중단한다. API 포트는 비어 있는 번호를 자동으로 고른다.
@@ -48,6 +51,10 @@ API는 조회를 담당하고, 별도 `submit` 프로세스가 고정된 합성 
 다음 중단 지점으로 넘어갈 때 승격된 worker를 종료하고 새 지점을 지정한 worker와 대기 worker를 한 쌍씩 다시 띄운다. 표준 오류에는 진행 상황을, 표준 출력에는 정리까지 성공한 뒤 세 지점의 관측·JAR SHA-256·기록 시각을 담은 JSON 한 개를 쓴다. [실제 검증 기록](../../docs/evidence/worker-recovery.json)의 `interrupted`는 강제 종료 직전 관측이며, `recovered.verifiedObjects`는 각 회차까지 읽어 대조한 누적 객체 수다.
 
 두 시간은 모두 Node가 기존 JVM에 강제 종료를 요청하기 직전부터 잰다. `promotedAfterMs`는 대기 JVM의 승격 로그를 수신할 때까지, `recoveredAfterMs`는 승격 후 모든 작업이 해제되고 API에서 IDLE·lag 0을 관측할 때까지의 밀리초다. 후자는 조회 주기와 DB 잠금 확인 시간을 포함한다. 매 지점의 로컬 단일 관측값으로, 처리량과 가용성을 보장하지 않는다.
+
+## GitHub Actions에서 다시 확인하기
+
+[Verify local lab](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/verify-rebuild.yml)에서 **Run workflow**를 선택한다. 동일 저장소의 재구현 PR과 수동 실행에서는 조립한 JAR로 브라우저 검사 후 Docker 시험 세 개를 차례로 실행한다. 작업이 모두 성공하면 해당 실행의 커밋, JAR 지문과 복구·복원 JSON을 아티팩트로 14일간 보관한다. 백업 원문이나 자격증명은 게시하지 않는다.
 
 ## 정리와 범위
 

@@ -1,5 +1,6 @@
 name: Verify local lab
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ['rebuild/**', '.github/workflows/verify-rebuild.yml']
@@ -10,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -29,3 +30,41 @@ jobs:
         run: |
           npx --no-install playwright install --with-deps chromium
           npm run browser
+      - name: Pull the same three digest-pinned local lab images
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        working-directory: rebuild
+        run: |
+          curl --version
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { images } from './tests/integration/fixture.mjs';
+          for (const image of Object.values(images)) {
+            if (!/@sha256:[0-9a-f]{64}$/.test(image)) throw Error('Expected pinned image');
+            execFileSync('docker', ['pull', image], { stdio: 'inherit' });
+          }
+          NODE
+      - name: Verify restart, active worker loss and clean restore
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        working-directory: rebuild
+        run: |
+          mkdir -p "$RUNNER_TEMP/lab-evidence"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/lab-evidence/commit.txt"
+          sha256sum apps/api/target/lab.jar > "$RUNNER_TEMP/lab-evidence/jar.sha256"
+          node tests/integration/restart.mjs
+          node tests/integration/recovery.mjs > "$RUNNER_TEMP/lab-evidence/recovery.json"
+          node tests/integration/restore.mjs > "$RUNNER_TEMP/lab-evidence/restore.json"
+          for report in "$RUNNER_TEMP"/lab-evidence/*.json; do
+            jq -e --arg jar "$(cut -d ' ' -f1 "$RUNNER_TEMP/lab-evidence/jar.sha256")" '.jarSha256 == $jar' "$report"
+          done
+      - name: Retain only public verification results
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lab-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lab-evidence/commit.txt
+            ${{ runner.temp }}/lab-evidence/jar.sha256
+            ${{ runner.temp }}/lab-evidence/recovery.json
+            ${{ runner.temp }}/lab-evidence/restore.json
+          retention-days: 14
+          if-no-files-found: error
