@@ -1,5 +1,5 @@
 // Node 24, JDK 21, Docker, curl with AWS SigV4. No npm dependencies.
-import { createCluster, brokerPorts } from './ha/nodes.mjs';
+import { createCluster, brokerPorts, replicatedClient } from './ha/nodes.mjs';
 import { clusterId, controlBroker } from './broker.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -129,21 +129,24 @@ function singleBroker(kafkaBackup) {
   return { broker: kafka, controller };
 }
 
-async function provision(kafkaBackup, multiBroker) {
+async function provision(kafkaBackup, multiBroker, nodeCluster) {
   dockerHost = command('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}']);
   assert.match(
     dockerHost,
     /^(npipe:\/\/\/\/[.]\/pipe\/docker(DesktopLinuxEngine|_engine)|unix:\/\/\/[^:]+)$/,
   );
-  const ports = multiBroker ? brokerPorts : [19092];
+  // The VM supervisor has already bound all three local SSH forwards.
+  const ports = nodeCluster ? [] : multiBroker ? brokerPorts : [19092];
   for (const port of [13306, 13900, ...ports]) await reservePort(port);
   for (const image of Object.values(images)) docker(['image', 'inspect', '--format', '{{.Id}}', image]);
   const created = docker(['network', 'create', '--label', label, prefix]);
   assert.match(created, /^[a-f0-9]{64}$/);
   network = created;
-  const kafka = multiBroker
-    ? createCluster({ create, image: images.kafka, dir, until, docker, label })
-    : singleBroker(kafkaBackup);
+  const kafka = nodeCluster
+    ? { ha: replicatedClient(dir, nodeCluster, until) }
+    : multiBroker
+      ? createCluster({ create, image: images.kafka, dir, until, docker, label })
+      : singleBroker(kafkaBackup);
   if (multiBroker) jvmEnv.LAB_KAFKA_BOOTSTRAP = kafka.ha.bootstrap;
   const db = create('db', '13306:3306', {
     MARIADB_DATABASE: 'lab_rebuild',
@@ -574,7 +577,11 @@ function cleanup() {
   if (failed.length) throw new Error('Cleanup incomplete for ' + failed.join(', '));
 }
 
-export async function withLab(run, { kafkaBackup, multiBroker = false } = {}) {
+export async function withLab(run, { kafkaBackup, multiBroker = false, nodeCluster } = {}) {
+  if (nodeCluster !== undefined) {
+    assert.ok(multiBroker && process.env.RUNNER_ENVIRONMENT === 'github-hosted');
+    assert.match(nodeCluster, /^[a-zA-Z0-9_-]{22}$/);
+  }
   assert.ok(!multiBroker || kafkaBackup === undefined, 'Single-broker backups require a single broker');
   if (dir || interrupted) throw new Error('Only one local fixture can run at a time');
   const nonce = randomBytes(12).toString('hex');
@@ -588,7 +595,10 @@ export async function withLab(run, { kafkaBackup, multiBroker = false } = {}) {
     const digest = createHash('sha256');
     for await (const chunk of createReadStream(copy)) digest.update(chunk);
     console.error('Creating isolated Docker services on loopback…');
-    return await run({ ...(await provision(kafkaBackup, multiBroker)), jarSha256: digest.digest('hex') });
+    return await run({
+      ...(await provision(kafkaBackup, multiBroker, nodeCluster)),
+      jarSha256: digest.digest('hex'),
+    });
   } finally {
     const results = await Promise.allSettled([...processes].map((app) => app.stop()));
     cleanup();

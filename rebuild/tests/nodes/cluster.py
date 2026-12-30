@@ -9,6 +9,7 @@ import socket
 import time
 
 from machine import Lab, NODES, VERSION, check, ip, name, runner, wait_for
+from kafka_lab import node_test, resources
 
 
 def elapsed(start):
@@ -163,6 +164,20 @@ def control_test(lab, nodes, first):
 
 
 def diagnose(lab):
+    try:
+        for pod in resources(lab, 1, 'pods').values():
+            state = pod['status']
+            states = state.get('containerStatuses', [])
+            print('Kafka', pod['metadata']['name'], state['phase'],
+                  [(s['ready'], s['restartCount'], list(s['state'].keys())) for s in states])
+            if states and not states[0]['ready']:
+                log = lab.k(1, '-n', 'kafka-lab', 'logs', pod['metadata']['name'], '--tail=60')
+                print('Kafka log categories:', [key for key in
+                      ('Invalid', 'Timeout', 'Refused', 'Disconnection', 'Duplicate', 'ERROR', 'Exception',
+                       'UnknownHost', 'Unable', 'denied', 'No such file', 'format')
+                      if key.lower() in log.lower()])
+    except Exception:
+        print('Kafka status unavailable')
     # Log only allowlisted diagnostics. Raw service logs may contain credentials.
     for i in NODES:
         try:
@@ -193,17 +208,19 @@ def main():
     lab = Lab()
     try:
         nodes, first = boot_cluster(lab)
-        report = control_test(lab, nodes, first)
+        reports = {'quorum': control_test(lab, nodes, first)}
+        reports['placement'] = node_test(lab)
     except Exception:
         diagnose(lab)
         raise
     finally:
         lab.close()
-    report.update(commit=source, recordedAt=datetime.now(timezone.utc).isoformat())
     dest = runner() / 'verified-nodes'
     dest.mkdir()
-    (dest / 'quorum.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps(report))
+    for label, report in reports.items():
+        report.update(commit=source, recordedAt=datetime.now(timezone.utc).isoformat())
+        (dest / (label + '.json')).write_text(json.dumps(report, indent=2) + '\n')
+        print(json.dumps(report))
 
 
 if __name__ == '__main__':
