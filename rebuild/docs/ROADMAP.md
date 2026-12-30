@@ -43,7 +43,8 @@
 ## 추가 검증 · 전체 서비스
 
 - [x] [세 노드에서 MariaDB와 Garage 복제·장애·복귀](../tests/service/)
-- [ ] API·워커·Kafka와 저장소를 함께 배치하고 작업 인계와 공개 결과 검증
+- [x] [API·워커·Kafka와 저장소를 함께 배치하고 세 노드의 처리 결과 대조](../tests/service/)
+- [ ] [활성 워커 VM 세 대의 순차 종료·작업 인계·복구와 공개 결과 검증](../tests/service/outage.py)
 
 ## 단계별 판단 기준
 

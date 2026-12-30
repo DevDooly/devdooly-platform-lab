@@ -9,8 +9,10 @@ from audit import BASE, Probe, applications, done, evidence, summary, term
 from cluster import boot_cluster
 from kafka_lab import Kafka
 from machine import NODES, VERSION, check, runner, wait_for
-from storage import Storage, create, diagnose
+from storage import Storage, create, diagnose, sql
 from storage_spec import NS
+from outage import drill
+from verify_service import validate
 
 
 def deploy(store, kafka):
@@ -26,13 +28,19 @@ def deploy(store, kafka):
     print('Three APIs read the target revision. Three local sessions, one replicated owner.')
 
 
-def submit(lab, via, ids, key):
+def submit(lab, via, ids, key, retry=False):
     check(key not in ids, 'Duplicate test ID')
     # Keep the HTTP surface read-only. Use the existing non-web submit process on a live VM.
-    output = lab.k(via, '-n', NS, 'exec', f'api-{via}-0', '--', *JAVA,
-                   '--lab.role=submit', '--spring.flyway.enabled=false', '--lab.run-id=' + key,
-                   timeout=75)
-    check('LAB_SUBMITTED' in output, 'No submission confirmation')
+    def send():
+        output = lab.k(via, '-n', NS, 'exec', f'api-{via}-0', '--', *JAVA,
+                       '--lab.role=submit', '--spring.flyway.enabled=false', '--lab.run-id=' + key,
+                       timeout=75)
+        return check('LAB_SUBMITTED' in output, 'No submission confirmation')
+
+    if retry:
+        wait_for('submit during election', send, 100)
+    else:
+        send()
     ids.append(key)
     wait_for('worker release ' + key, lambda: done(via, ids), 180)
     print('Processed', key, 'submitted on', via)
@@ -49,7 +57,11 @@ def exercise(lab, kafka, nodes, initial):
     for i, key in zip(NODES, BASE):
         submit(lab, i, ids, key)
     baseline = evidence(store, probe, NODES, ids, 1, 1)
-    return {'kind': 'k3s-service', 'schemaVersion': 1, 'k3s': VERSION,
+    sql(lab, 1, 'CREATE DATABASE proof; CREATE TABLE proof.objects '
+                '(id int PRIMARY KEY, digest varchar(64) NOT NULL) ENGINE=InnoDB')
+    probes = []
+    cycles = [drill(store, probe, ids, initial['ids'], submit, target, probes) for target in NODES]
+    return {'kind': 'k3s-service-node-loss', 'cycles': cycles, 'schemaVersion': 1, 'k3s': VERSION,
             'storageImages': storage_images, 'kafkaLayout': layout, 'app': image,
             'baseline': baseline}
 
@@ -71,6 +83,7 @@ def main():
         finally:
             lab.close()
     report.update(commit=sha, recordedAt=datetime.now(timezone.utc).isoformat())
+    validate(report)
     out = runner() / 'service-proof'
     out.mkdir()
     (out / 'service.json').write_text(json.dumps(report, indent=2) + '\n')

@@ -54,9 +54,12 @@ jobs:
       - name: Cut the storage guest and check data on local disks
         if: inputs.storage_only
         run: python3 -Bu tests/service/storage_loss.py
-      - name: Deploy all six roles on each guest and check the end-to-end workload
+      - name: Stop each active worker VM and recover the whole service
         if: ${{ !inputs.storage_only }}
         run: python3 -Bu tests/service/service.py
+      - name: Recheck the service report
+        if: ${{ !inputs.storage_only }}
+        run: python3 -B tests/service/verify_service.py "$RUNNER_TEMP/service-proof/service.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: service-nodes-${{ github.run_id }}-${{ github.run_attempt }}
