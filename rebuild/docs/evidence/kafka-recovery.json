@@ -1,0 +1,55 @@
+{
+  "kind": "kafka-recovery",
+  "schemaVersion": 1,
+  "jarSha256": "75338d0f15cd112e0682c680b4b90eeac38d3cc3532cc1c8a6167cb103cbfd0a",
+  "restart": {
+    "forcedExit": true,
+    "whileOffline": {
+      "state": "RETRYING",
+      "stage": "DISPATCH",
+      "lag": null,
+      "dispatch": "PENDING",
+      "exportStatus": "WAITING",
+      "persistedOutcomes": 0
+    },
+    "workerGeneration": 1,
+    "sameWorker": true,
+    "recoveredAfterMs": 13531,
+    "kafka": {
+      "committed": 2,
+      "end": 2,
+      "lag": 0
+    }
+  },
+  "coldRestore": {
+    "originalVolumeRemoved": true,
+    "sameClusterDirectoryAndTopic": true,
+    "archiveBytes": 4477,
+    "archiveSha256": "bd6bcc33473d40aee59b8902ab6e7260b17d0e4b0cb7f83df03b939df2a4e950",
+    "dbDumpSha256": "8f4071f7879772be76a6bf147fb3aea8265685df86f36e2f451068816cc1ae37",
+    "beforeStop": {
+      "committed": 2,
+      "end": 3,
+      "lag": 1
+    },
+    "beforeWorker": {
+      "committed": 2,
+      "end": 3,
+      "lag": 1
+    },
+    "afterWorker": {
+      "committed": 3,
+      "end": 3,
+      "lag": 0
+    },
+    "sameLogEnd": true,
+    "workerGeneration": 3,
+    "resumedAfterMs": 4634,
+    "sameCompletionTimestamps": true,
+    "sameOutcomes": true,
+    "events": 1024,
+    "preservedObjects": 7,
+    "verifiedObjects": 9
+  },
+  "recordedAt": "2026-12-30T09:40:19.524Z"
+}

@@ -26,6 +26,10 @@ node tests/integration/live.mjs
 
 마지막 명령은 API와 두 워커를 계속 실행한다. 출력된 주소에서 **플랫폼**을 열고 터미널에서 `submit 43`, `handoff`, `status`를 실행해 추가 접수와 세대 변경을 확인한다. `exit`로 시연을 종료하면 임시 데이터를 포함한 전용 환경이 정리된다. [시연 안내](tests/integration/LIVE.md)
 
+## 브로커 중단과 정지 백업 따로 시험하기
+
+`node tests/integration/kafka-recovery.mjs`는 단일 Kafka 브로커의 강제 종료와 재기동부터 검증한다. 이어서 새 환경에 KRaft 로그와 소비 위치, DB와 객체를 복원한다. [실제 기록](docs/evidence/kafka-recovery.json)에서 `beforeStop`과 `beforeWorker`가 같은지, `afterWorker`에서 커밋 위치만 전진했는지 확인한다. [준비 사항과 복구 절차](tests/integration/KAFKA.md)를 먼저 읽는다.
+
 ## 새 DB와 버킷에 복원하기
 
 `node tests/integration/restore.mjs`는 이미 완료한 작업의 DB와 파일을 백업하고 원본 환경을 정리한 뒤 새 환경으로 복원한다. 첫 실행의 시각과 판정 1,024건, 객체 9개의 바이트를 대조한다. Kafka 로그와 소비 위치는 복원하지 않는다.

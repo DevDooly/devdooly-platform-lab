@@ -99,6 +99,7 @@ class WorkerLoop {
             queue.recordLag(lease, transport.lag());
         } catch (org.apache.kafka.common.KafkaException | IllegalStateException failure) {
             if (failure instanceof WorkQueue.LostLease lost) throw lost;
+            queue.lagUnavailable(lease);
             log.warn("LAB_LAG_UNAVAILABLE");
         }
     }

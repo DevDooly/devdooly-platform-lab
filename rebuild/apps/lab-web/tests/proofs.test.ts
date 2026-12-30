@@ -1,3 +1,4 @@
+import broker from '../../../docs/evidence/kafka-recovery.json' with { type: 'json' };
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import rollout from '../../../docs/evidence/k3s-rollback.json' with { type: 'json' };
@@ -43,4 +44,28 @@ test('공개 기록에서 Git·이미지·JAR·서비스와 영속 데이터의 
       assert.equal(stage.dataSha256, rollout.stages[0].dataSha256);
     }
   }
+});
+
+test('Kafka 미관측 상태를 구분하고 새 브로커에 남은 한 건의 복원을 확인한다', () => {
+  assert.equal(broker.kind, 'kafka-recovery');
+  const { restart, coldRestore: restore } = broker;
+  assert.ok(restart.forcedExit && restart.sameWorker && restart.recoveredAfterMs > 0);
+  assert.deepEqual(restart.whileOffline, {
+    state: 'RETRYING',
+    stage: 'DISPATCH',
+    lag: null,
+    dispatch: 'PENDING',
+    exportStatus: 'WAITING',
+    persistedOutcomes: 0,
+  });
+  assert.deepEqual(restart.kafka, { committed: 2, end: 2, lag: 0 });
+  assert.ok(restore.originalVolumeRemoved && restore.sameClusterDirectoryAndTopic);
+  assert.ok(restore.archiveBytes > 0 && restore.resumedAfterMs > 0);
+  assert.ok(restore.sameLogEnd && restore.sameOutcomes && restore.sameCompletionTimestamps);
+  for (const digest of [broker.jarSha256, restore.archiveSha256, restore.dbDumpSha256])
+    assert.match(digest, /^[a-f0-9]{64}$/);
+  assert.deepEqual(restore.beforeStop, { committed: 2, end: 3, lag: 1 });
+  assert.deepEqual(restore.beforeWorker, restore.beforeStop);
+  assert.deepEqual(restore.afterWorker, { committed: 3, end: 3, lag: 0 });
+  assert.deepEqual([restore.events, restore.preservedObjects, restore.verifiedObjects], [1024, 7, 9]);
 });
