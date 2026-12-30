@@ -193,7 +193,21 @@ class Storage:
     def check_blocks(self, active, expected):
         blocks = fanout(self.blocks, active)
         first = blocks[active[0]]
-        return len(first) >= expected and all(x == first for x in blocks.values())
+        matches = len(first) >= expected and all(x == first for x in blocks.values())
+        if not matches:
+            print('Waiting for local Garage blocks', [len(x) for x in blocks.values()])
+        return matches
+
+    def repair(self, target):
+        # A successful GET can be served by a peer. Request metadata sync first so
+        # that the returning node knows which missing blocks it must pull.
+        check(target in NODES, 'Unknown guest')
+        garage(self.lab, target, 'repair', '--all-nodes', '--yes', 'tables')
+        print('Garage requested metadata sync after guest return', target)
+        import time
+        time.sleep(8)
+        garage(self.lab, target, 'repair', '--all-nodes', '--yes', 'blocks')
+        print('Garage requested block reconciliation')
 
     def write(self, i, n):
         body = secrets.token_bytes(384 * 1024)

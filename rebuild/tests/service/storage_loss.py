@@ -34,6 +34,7 @@ def exercise(lab, nodes, initial):
     recovery = rejoin(lab, target, nodes, initial, 'storage-test', loss, value)
     after = wait_for('three synced storage nodes', lambda: store.health(NODES), 240)
     check(min(after['applied']) >= min(during['applied']), 'SQL writes not applied')
+    store.repair(target)
     store.read(NODES, probes)
     recovered = elapsed(restart)
     probes.append(store.write(target, 3))
@@ -41,7 +42,7 @@ def exercise(lab, nodes, initial):
     print('Recovered SQL rows and local blocks, then verified new writes through returned guest')
     return {'kind': 'k3s-storage-loss', 'schemaVersion': 1, 'target': target, 'images': images,
             'before': before, 'during': during, 'after': after, 'node': {**loss, **recovery},
-            'recoveredMs': recovered, 'rows': len(probes), 'objects': len(probes),
+            'garageRepair': ['tables', 'blocks'], 'recoveredMs': recovered, 'rows': len(probes), 'objects': len(probes),
             'localBlocksPerNode': len(store.blocks(target)), 'sameVolumes': True, 'returnedWrite': True}
 
 
