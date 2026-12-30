@@ -2,35 +2,28 @@
 
 Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해를 보여주는 **취업·이직용 개인 포트폴리오**입니다. 직접 만든 합성 센서 데이터로 처리 규칙과 오류 대응을 재현하고, 기술을 선택한 이유·구성·실제 검증 결과를 설명합니다. [TIL](https://devdooly.github.io/TIL/)에는 학습과 문제 해결 기록을 연결합니다. 개인 Lab의 검증 수치를 회사 업무 성과로 표현하지 않습니다.
 
-[포트폴리오](https://devdooly.github.io/devdooly-platform-lab/) · [GitHub](https://github.com/DevDooly/devdooly-platform-lab) · [현재 범위·다음 작업](docs/AUTONOMOUS_WORK.md) · [시작 안내](docs/START_HERE.md) · [진행 목록](docs/ROADMAP.md) · [다음 개발 계획](docs/NEXT_STEPS.md)
+[포트폴리오](https://devdooly.github.io/devdooly-platform-lab/) · [새 실험실](https://devdooly.github.io/devdooly-platform-lab/rebuild/) · [재구현 로드맵](rebuild/docs/ROADMAP.md) · [원본 범위·다음 작업](docs/AUTONOMOUS_WORK.md) · [시작 안내](docs/START_HERE.md) · [진행 목록](docs/ROADMAP.md) · [다음 개발 계획](docs/NEXT_STEPS.md)
 
 ## [새 실험실에서 센서 데이터 비교하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/)
 
-기준 입력 12건에서 실패 3건과 중복 2건을 찾아 교정 전후의 다섯 행을 비교합니다. 공개 화면은 Java 실행 결과를 저장한 기록입니다. 새 버전의 [소스와 로컬 실행](rebuild/) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [다음 작업](rebuild/docs/ROADMAP.md)을 함께 볼 수 있습니다.
+기준 입력 12건에서 실패 3건과 중복 2건을 찾고 교정 전후 다섯 행을 비교합니다. 공개 화면은 합성 입력과 실험 당시의 기록을 사용합니다. [로컬 실행](rebuild/) · [실습 순서](rebuild/docs/START_HERE.md) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [재구현 로드맵](rebuild/docs/ROADMAP.md)
 
-### [K3s에서 배포 장애를 재현하고 A로 복귀하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+| 직접 확인할 질문 | 실제로 확인한 결과 | 재현과 근거 |
+| --- | --- | --- |
+| [K3s에서 Git 동기화가 끝났는데 왜 요청이 실패할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | Jenkins가 기대 지문과 다른 JAR을 차단했습니다. Argo CD에서 A → B → 준비 실패 → A를 재현했습니다. 엔드포인트 0개에서 Git을 되돌리고 같은 이미지와 저장 데이터를 확인했습니다. | [절차](rebuild/docs/DELIVERY.md) · [실측](rebuild/docs/evidence/k3s-rollback.json) · [Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-delivery.yml) |
+| [워커가 도중에 종료되면 어떻게 될까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 단일 Kafka 파티션에서 한 대가 처리하고 한 대가 대기합니다. DB 커밋 직전·직후와 파일 저장 사이에 JVM을 종료했고 세 번 모두 대기 워커가 이어받았습니다. | [설계](rebuild/docs/adr/0002-worker.md) · [실측](rebuild/docs/evidence/worker-recovery.json) · [직접 접수](rebuild/tests/integration/LIVE.md) |
+| [새 Kafka에 소비 위치가 남을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 강제 종료 후 같은 워커가 복귀했습니다. 별도 정지 백업에서는 원본 볼륨을 삭제하고 **2/3 → 복원 직후 2/3 → 재처리 후 3/3**을 확인했습니다. 판정 1,024건과 처리 시각이 유지됐습니다. | [복원 절차](rebuild/tests/integration/KAFKA.md) · [실측](rebuild/docs/evidence/kafka-recovery.json) · [DB·객체만 복원](rebuild/tests/integration/RESTORE.md) |
+| [Spark와 Java의 판정이 같을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis) | 독립 SQL과 Java의 1,024행이 일치했습니다. Iceberg 병합·만료 후에도 공유 파일 2개가 남았고 Trino에서 전체 결과를 다시 읽었습니다. | [SQL](rebuild/tests/lakehouse/classify.sql) · [절차](rebuild/tests/lakehouse/README.md) · [실측](rebuild/docs/evidence/lakehouse.json) |
+| [구간이 겹치면 계산 시간도 달라질까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide) | 별도 Java 예제에서 고정 입력과 독립 기대값으로 두 알고리즘을 대조했습니다. JMH로 입력 분포와 크기를 바꾸며 12개 조합을 측정했습니다. | [실습](rebuild/benchmarks/README.md) · [Windows](rebuild/docs/evidence/intervals-windows.json) · [Linux](rebuild/docs/evidence/intervals-linux.json) |
 
-Jenkins에서 잘못된 JAR 지문을 차단한 뒤, Argo CD로 A와 B를 차례로 배포했습니다. 준비 검사를 고의로 실패시키자 Git과 동기화된 상태에서도 요청을 받을 수 있는 엔드포인트가 0개가 됐습니다. Git에서 두 변경을 되돌린 후 A의 이미지와 JAR, 판정 1,024건, 파일 9개를 다시 대조했습니다. 단일 노드·단일 볼륨을 쓰는 격리 시험입니다.
+배포와 복구는 전용 단일 노드와 일회용 저장소에서 검증했습니다. 운영 미니 PC의 상태와 원본 프로젝트의 과거 결과는 [원본 분석](rebuild/docs/ORIGINAL.md)에서 구분합니다.
 
-[검증 방법](rebuild/docs/DELIVERY.md) · [실측 JSON](rebuild/docs/evidence/k3s-rollback.json) · [Actions 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-delivery.yml)
+<details>
+<summary>K3s 준비 실패와 Kafka 복원 직후의 화면 펼치기</summary>
 
-### [상시 워커 두 대로 장애 복구하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+[![Argo CD는 Synced와 Degraded, Kafka는 소비 위치 2와 로그 끝 3을 표시한다.](rebuild/docs/platform.png)](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
-단일 Kafka 파티션에서 한 대가 처리하고 한 대가 대기합니다. **DB 커밋 직전·직후와 두 결과 파일을 저장하는 사이**에 처리 중인 JVM을 강제 종료했습니다. 세 번 모두 대기 워커가 자동으로 이어받았고, 판정 1,024건과 파일 9개를 대조했습니다. 마지막 Kafka lag는 0이었습니다. 유휴 상태에서는 [잠금을 가진 DB 연결](rebuild/apps/api/src/main/java/io/github/devdooly/lab/WorkerLease.java)도 주기적으로 확인합니다.
-
-[실측 JSON](rebuild/docs/evidence/worker-recovery.json) · [설계와 한계](rebuild/docs/adr/0002-worker.md) · [Docker 재현 절차](rebuild/tests/integration/README.md) · [직접 작업 접수하기](rebuild/tests/integration/LIVE.md)
-
-### [브로커가 멈춰도 마지막 소비 위치를 복원할 수 있을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
-
-Kafka를 강제 종료하자 워커는 새 작업의 전달을 재시도했습니다. 브로커가 돌아오자 같은 워커가 처리를 마쳤습니다. 별도 시험에서는 **커밋 2 / 로그 끝 3**인 상태에서 Kafka·MariaDB·Garage를 정지 백업하고 원본 볼륨을 삭제했습니다. 새 환경의 워커를 띄우기 전에 2/3을 확인했고, 남은 한 건을 다시 읽은 뒤 **3/3**이 됐습니다. 판정 1,024건과 처리 시각을 유지하고 누락된 파일 두 개를 채웠습니다.
-
-[브로커 복구 절차](rebuild/tests/integration/KAFKA.md) · [실측 JSON](rebuild/docs/evidence/kafka-recovery.json) · [완료 작업만 DB와 객체로 복원하는 실험](rebuild/tests/integration/RESTORE.md) · [완료 작업 복원 결과](rebuild/docs/evidence/batch-restore.json)
-
-### [Spark와 Java가 같은 판정을 내렸을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis)
-
-Spark SQL은 합성 원본만 읽어 Java와 같은 1,024개 판정을 만들었습니다. Trino로 기준 입력 12건의 과거 시점과 Iceberg 파일 병합 전후를 조회했습니다. 이전 스냅샷을 만료시킨 뒤에도 공유 파일 2개와 전체 행이 보존됐습니다.
-
-[판정 SQL](rebuild/tests/lakehouse/classify.sql) · [재현 절차](rebuild/tests/lakehouse/README.md) · [실측 JSON](rebuild/docs/evidence/lakehouse.json)
+</details>
 
 ## 기술을 이해하고 다시 구성하는 길잡이
 

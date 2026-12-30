@@ -1,0 +1,133 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
+
+const dist = resolve(import.meta.dirname, '../dist');
+const base = 'http://127.0.0.1/devdooly-platform-lab/rebuild/';
+const browser = await chromium.launch({ executablePath: process.env.LAB_BROWSER || undefined });
+try {
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  page.setDefaultTimeout(8000);
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  await page.route('**/*', async (route) => {
+    const url = route.request().url();
+    const name = url.slice(base.length).split('?')[0] || 'index.html';
+    const path = resolve(dist, name);
+    if (!url.startsWith(base) || !path.startsWith(dist + sep) || name.startsWith('api/')) {
+      problems.push('Unexpected runtime request ' + new URL(url).pathname);
+      return route.abort();
+    }
+    return route.fulfill({ path });
+  });
+  await page.goto(base + '#platform');
+  await page.locator('.journal').first().waitFor();
+  assert.ok((await page.locator('.status').innerText()).includes('저장된 기록'));
+  const links = await page.locator('.journal a').evaluateAll((items) => items.map((a) => a.href));
+  assert.equal(links.length, 7);
+  for (const link of links) {
+    assert.ok(link.startsWith(base + 'snapshots/'));
+    JSON.parse(await readFile(resolve(dist, link.slice(base.length)), 'utf8'));
+  }
+  for (const [index, status] of ['Healthy', 'Healthy', 'Degraded', 'Healthy'].entries()) {
+    await page.locator('[aria-controls="deployment-detail"]').nth(index).click();
+    assert.ok((await page.locator('#deployment-detail').innerText()).includes(status));
+  }
+  const bu = page.locator('[aria-controls="broker-detail"]');
+  await bu.nth(0).click();
+  for (const [i, parts] of [
+    ['0', ['RETRYING', 'DISPATCH', '측정 불가']],
+    ['1', ['2 / 3', '7개']],
+    ['2', ['2 / 3', '7개']],
+    ['3', ['3 / 3', '9개', '1,024건']],
+  ]) {
+    await bu.nth(Number(i)).click();
+    const labels = await page.locator('#broker-detail').innerText();
+    for (const v of parts) assert.ok(labels.includes(v), labels);
+  }
+  console.log('Verified Kafka retry, consumption offsets and preserved objects.');
+  await page.getByRole('link', { name: '분석', exact: true }).click();
+  await page.locator('nav a[aria-current=page]').filter({ hasText: '분석' }).waitFor();
+  for (const [index, count] of [2, 4, 3, 3].entries()) {
+    await page.locator('[aria-controls="lake-detail"]').nth(index).click();
+    assert.equal(await page.locator('.lake-files > div').count(), count);
+    assert.equal(await page.locator('.lake-version b').innerText(), index ? 'Trino 1,024행' : 'Trino 12행');
+  }
+  for (const width of [320, 360, 390, 520, 721, 768, 940, 941, 1024, 1041, 1440]) {
+    await page.setViewportSize({ width, height: 975 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width));
+  }
+  console.log('Verified historical reads, compaction and expiration on 11 viewport widths.');
+  const jtab = page.getByRole('link', { name: '기술 노트', exact: true });
+  await jtab.click();
+  const questions = page.locator('.practice-topics button');
+  const options = page.locator('.practice-choices button');
+  for (const [i, answer] of [1, 0, 0, 1].entries()) {
+    await questions.nth(i).click();
+    assert.equal(await page.locator('#practice-feedback').innerText(), '');
+    await options.nth(1 - answer).click();
+    assert.ok((await page.locator('#practice-feedback').innerText()).includes('다시 살펴보세요'));
+    await options.nth(answer).click();
+    assert.ok((await page.locator('#practice-feedback').innerText()).includes('맞습니다'));
+  }
+  console.log('Verified both choices in four hands-on exercises.');
+  const intervals = await page.locator('.ticks i').evaluateAll((bars) =>
+    bars.map((bar) => {
+      const container = bar.parentElement.getBoundingClientRect();
+      const rect = bar.getBoundingClientRect();
+      return [
+        Math.round(((rect.x - container.x) * 12) / container.width),
+        Math.round((rect.width * 12) / container.width),
+      ];
+    }),
+  );
+  assert.deepEqual(intervals, [
+    [0, 4],
+    [2, 4],
+    [6, 2],
+    [11, 1],
+  ]);
+  const machines = page.getByRole('group', { name: '측정 환경' }).getByRole('button');
+  assert.equal(await machines.count(), 2);
+  const placements = page.getByRole('group', { name: '구간 배치' }).getByRole('button');
+  const sizes = page.getByRole('group', { name: '구간 수' }).getByRole('button');
+  for (let j = 0; j < Math.max(await machines.count(), 1); j++) {
+    if (await machines.count()) {
+      await machines.nth(j).click();
+      assert.ok(
+        (await page.locator('.measure-result small').first().innerText()).includes(
+          await machines.nth(j).innerText(),
+        ),
+      );
+    }
+    for (const i of [0, 1]) {
+      await placements.nth(i).click();
+      for (const [k, n] of [64, 512, 4096].entries()) {
+        await sizes.nth(k).click();
+        const results = await page.locator('.measure-result strong').allInnerTexts();
+        assert.deepEqual(results, [
+          (i ? 9 : (n / 4) * 9).toLocaleString('ko-KR') + 'ms',
+          (i ? n / 2 : 2).toLocaleString('ko-KR') + '건',
+        ]);
+        assert.equal(await page.locator('.measure-result dd').count(), 2);
+      }
+    }
+  }
+  console.log('Verified JMH results and closed-form expectations.');
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const name of ['기술 노트', '플랫폼', '분석', '실행 비교', '실험실']) {
+      await page.getByRole('link', { name, exact: true }).click();
+      await page.locator('nav a[aria-current=page]').filter({ hasText: name }).waitFor();
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        name + ' ' + width,
+      );
+    }
+  }
+  assert.deepEqual(problems, []);
+  console.log('Recorded site verified without network access.');
+} finally {
+  await browser.close();
+}

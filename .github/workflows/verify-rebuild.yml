@@ -30,6 +30,13 @@ jobs:
         run: |
           npx --no-install playwright install --with-deps chromium
           npm run browser
+      - name: Test recorded Pages without access to a running API
+        working-directory: rebuild/apps/lab-web
+        env:
+          LAB_PAGES: '1'
+        run: |
+          npm run build
+          node tests/recorded.mjs
       - name: Pull the same three digest-pinned local lab images
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         working-directory: rebuild
