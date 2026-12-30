@@ -4,6 +4,13 @@
 
 [원본 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)과 별도 브랜치에서 새 구현을 검증했다. 원본의 과거 운영 성공 기록은 아래 결과에 포함하지 않았다.
 
+## 다중 브로커
+
+2026-12-30 UTC · Apache Kafka 4.1.2 · 브로커 3대와 전용 컨트롤러 3대 · 동일 Docker 엔진
+
+- [정상 상태](evidence/kafka-ha-baseline.json)에서 작업과 소비 위치 토픽은 각각 복제본 3개, 최소 동기화 수 2개, ISR 3개였다. 독립 소비자가 처음부터 메시지 3개의 위치·키·값을 검사했고, 판정 1,024건과 객체 9개를 대조했다.
+- [상시 시연](../tests/integration/LIVE.md)은 첫 작업 후 교정본을 처리하고 대기 워커로 인계한 뒤 1,000건을 접수했다. 워커 세대 2에서 커밋 3/3과 lag 0을 관측했다.
+
 ## 공개 실습과 Java 측정
 
 [구간 계산 실습](../benchmarks/README.md) · [Windows 측정 180개](evidence/intervals-windows.json) · [Linux 측정 180개](evidence/intervals-linux.json) · [기술 노트](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide)

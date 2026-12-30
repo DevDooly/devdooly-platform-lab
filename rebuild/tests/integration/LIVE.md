@@ -4,9 +4,9 @@
 
 ## 시작
 
-JDK 21과 Node.js 24 최신 패치 버전, Linux 컨테이너를 지원하는 로컬 Docker를 준비한다. [통합 검증 준비](README.md#실행)의 고정 이미지 3개를 먼저 내려받는다. 루프백 포트 13306·13900·19092가 비어 있어야 하므로 다른 통합 시험과 동시에 실행하지 않는다.
+JDK 21과 Node.js 24 최신 패치 버전, Linux 컨테이너를 지원하는 로컬 Docker를 준비한다. [통합 검증 준비](README.md#실행)의 고정 이미지 3개를 먼저 내려받는다. 루프백 포트 13306·13900·19092·29092·39092가 비어 있어야 하므로 다른 통합 시험과 동시에 실행하지 않는다.
 
-저장소 루트에서 실행한다.
+저장소의 `rebuild/`에서 실행한다.
 
 ```sh
 node lab.mjs build
@@ -15,7 +15,7 @@ node tests/integration/live.mjs
 
 기본 JAR은 `apps/api/target/lab.jar`다. 다른 빌드를 쓰려면 `node tests/integration/live.mjs 경로/lab.jar`로 지정한다.
 
-1. 시연 도구가 임시 MariaDB·Kafka·Garage S3와 API를 시작하고 active 워커와 standby 워커를 확인한다.
+1. 시연 도구가 [Kafka 브로커 3대와 전용 컨트롤러 3대](ha/README.md), 임시 MariaDB·Garage S3와 API를 시작하고 active 워커와 standby 워커를 확인한다.
 2. 첫 합성 작업 `synthetic-v1-seed-42`를 접수한다. 이 작업에 입력 12건이 있다. 메시지 커밋, 파일 검증과 슬롯 해제, 접수 이후 관측된 lag 0을 기다린다.
 3. 터미널에 나온 **플랫폼** 주소를 연다. API 포트는 실행마다 다르다. 워커 패널에서 세대, 생존 신호, Kafka lag와 작업별 상태가 5초 간격으로 갱신된다.
 
@@ -28,6 +28,7 @@ node tests/integration/live.mjs
 | `submit 42` | 기준 입력 12건을 다시 처리한다. 성공 7건, 실패 3건, 중복 2건이다. |
 | `submit 43` | 다섯 행을 교정한 합성 입력 12건을 처리한다. 모두 성공한다. |
 | `submit max` | 센서 100개의 입력 1,000건을 처리한다. |
+| `cluster` | 세 브로커와 KRaft 리더, 작업·소비 위치 토픽별 리더와 ISR, 그룹의 커밋과 로그 끝을 직접 조회한다. |
 | `status` | 서버에 기록된 워커 상태, 처리 단계, 세대, heartbeat와 lag 및 측정 시각을 읽는다. |
 | `handoff` | 현재 시연의 active 워커 JVM을 종료한다. 대기하던 워커가 다음 세대를 획득하면 새 대기 워커를 시작한다. |
 | `exit` | 시연을 끝내고 이번 실행의 자원을 정리한다. |

@@ -1,4 +1,5 @@
 // Node 24, JDK 21, Docker, curl with AWS SigV4. No npm dependencies.
+import { createCluster, brokerPorts } from './ha/nodes.mjs';
 import { clusterId, controlBroker } from './broker.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -46,7 +47,7 @@ function docker(args, options) {
   return command('docker', ['--host', dockerHost, ...args], options);
 }
 
-function create(role, port, env, options = []) {
+function create(role, port, env, options = [], image = images[role], args = []) {
   const id = docker(
     [
       'create',
@@ -57,11 +58,11 @@ function create(role, port, env, options = []) {
       label,
       '--network',
       network,
-      '--publish',
-      '127.0.0.1:' + port,
+      ...(port ? ['--publish', '127.0.0.1:' + port] : []),
       ...Object.keys(env).flatMap((name) => ['--env', name]),
       ...options,
-      images[role],
+      image,
+      ...args,
     ],
     { env: { ...process.env, ...env } },
   );
@@ -93,17 +94,7 @@ async function reservePort(port) {
   return selected;
 }
 
-async function provision(kafkaBackup) {
-  dockerHost = command('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}']);
-  assert.match(
-    dockerHost,
-    /^(npipe:\/\/\/\/[.]\/pipe\/docker(DesktopLinuxEngine|_engine)|unix:\/\/\/[^:]+)$/,
-  );
-  for (const port of [13306, 13900, 19092]) await reservePort(port);
-  for (const image of Object.values(images)) docker(['image', 'inspect', '--format', '{{.Id}}', image]);
-  const created = docker(['network', 'create', '--label', label, prefix]);
-  assert.match(created, /^[a-f0-9]{64}$/);
-  network = created;
+function singleBroker(kafkaBackup) {
   const cluster = clusterId(kafkaBackup);
   const kafka = create('kafka', '19092:19092', {
     CLUSTER_ID: cluster,
@@ -135,6 +126,25 @@ async function provision(kafkaBackup) {
     idle: () => processes.size === 0,
   });
   if (kafkaBackup !== undefined) controller.restore(kafkaBackup);
+  return { broker: kafka, controller };
+}
+
+async function provision(kafkaBackup, multiBroker) {
+  dockerHost = command('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}']);
+  assert.match(
+    dockerHost,
+    /^(npipe:\/\/\/\/[.]\/pipe\/docker(DesktopLinuxEngine|_engine)|unix:\/\/\/[^:]+)$/,
+  );
+  const ports = multiBroker ? brokerPorts : [19092];
+  for (const port of [13306, 13900, ...ports]) await reservePort(port);
+  for (const image of Object.values(images)) docker(['image', 'inspect', '--format', '{{.Id}}', image]);
+  const created = docker(['network', 'create', '--label', label, prefix]);
+  assert.match(created, /^[a-f0-9]{64}$/);
+  network = created;
+  const kafka = multiBroker
+    ? createCluster({ create, image: images.kafka, dir, until })
+    : singleBroker(kafkaBackup);
+  if (multiBroker) jvmEnv.LAB_KAFKA_BOOTSTRAP = kafka.ha.bootstrap;
   const db = create('db', '13306:3306', {
     MARIADB_DATABASE: 'lab_rebuild',
     MARIADB_USER: 'lab_rebuild',
@@ -198,18 +208,22 @@ async function provision(kafkaBackup) {
     },
     100,
   );
-  await until('Kafka', () => {
-    docker([
-      'exec',
-      kafka,
-      '/opt/kafka/bin/kafka-topics.sh',
-      '--bootstrap-server',
-      '127.0.0.1:19092',
-      '--list',
-    ]);
-    return true;
-  });
-  return { broker: kafka, db, controller };
+  if (multiBroker) {
+    await kafka.ha.prepare();
+  } else {
+    await until('Kafka', () => {
+      docker([
+        'exec',
+        kafka.broker,
+        '/opt/kafka/bin/kafka-topics.sh',
+        '--bootstrap-server',
+        '127.0.0.1:19092',
+        '--list',
+      ]);
+      return true;
+    });
+  }
+  return { ...kafka, db };
 }
 
 function s3(key, extra = [], bytes = '') {
@@ -554,11 +568,14 @@ function cleanup() {
     }
   }
   for (const name of ['garage.toml', 'lab.jar']) rmSync(join(dir, name), { force: true });
+  // Only the probe's private dependency directory, under this run's mkdtemp.
+  rmSync(join(dir, 'BOOT-INF'), { recursive: true, force: true });
   rmdirSync(dir);
   if (failed.length) throw new Error('Cleanup incomplete for ' + failed.join(', '));
 }
 
-export async function withLab(run, { kafkaBackup } = {}) {
+export async function withLab(run, { kafkaBackup, multiBroker = false } = {}) {
+  assert.ok(!multiBroker || kafkaBackup === undefined, 'Single-broker backups require a single broker');
   if (dir || interrupted) throw new Error('Only one local fixture can run at a time');
   const nonce = randomBytes(12).toString('hex');
   prefix = 'lab-it-' + nonce;
@@ -571,12 +588,13 @@ export async function withLab(run, { kafkaBackup } = {}) {
     const digest = createHash('sha256');
     for await (const chunk of createReadStream(copy)) digest.update(chunk);
     console.error('Creating isolated Docker services on loopback…');
-    return await run({ ...(await provision(kafkaBackup)), jarSha256: digest.digest('hex') });
+    return await run({ ...(await provision(kafkaBackup, multiBroker)), jarSha256: digest.digest('hex') });
   } finally {
     const results = await Promise.allSettled([...processes].map((app) => app.stop()));
     cleanup();
     containers.length = 0;
     dir = network = undefined;
+    delete jvmEnv.LAB_KAFKA_BOOTSTRAP;
     delete jvmEnv.LAB_DB_PASSWORD;
     delete jvmEnv.LAB_ACCESS_KEY;
     delete jvmEnv.LAB_SECRET_KEY;

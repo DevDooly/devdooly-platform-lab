@@ -1,0 +1,64 @@
+name: Verify Kafka high availability
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/rebuild-kafka-ha.yml'
+      - 'rebuild/tests/integration/**'
+      - 'rebuild/apps/api/**'
+      - 'rebuild/apps/lab-web/src/*Kafka*'
+      - 'rebuild/docs/evidence/kafka-ha-*.json'
+      - 'rebuild/lab.mjs'
+permissions:
+  contents: read
+jobs:
+  kafka-ha:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    defaults:
+      run:
+        working-directory: rebuild
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: rebuild
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+      - name: Build the Java reference and the public client
+        run: node lab.mjs build
+      - name: Pull digest-pinned test images
+        run: |
+          curl --version
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { images } from './tests/integration/fixture.mjs';
+          for (const image of Object.values(images)) {
+            if (!/@sha256:[0-9a-f]{64}$/.test(image)) throw Error('Expected pinned image');
+            execFileSync('docker', ['pull', image], { stdio: 'inherit' });
+          }
+          NODE
+      - name: Record candidate identity
+        run: |
+          mkdir -p "$RUNNER_TEMP/kafka-ha"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/kafka-ha/commit.txt"
+          sha256sum apps/api/target/lab.jar > "$RUNNER_TEMP/kafka-ha/jar.sha256"
+      - name: Verify three brokers, separate KRaft controllers and all records
+        run: node tests/integration/ha/baseline.mjs > "$RUNNER_TEMP/kafka-ha/baseline.json"
+      - name: Verify the JAR and all public reports
+        run: |
+          for report in "$RUNNER_TEMP"/kafka-ha/*.json; do
+            jq -e --arg jar "$(cut -d ' ' -f1 "$RUNNER_TEMP/kafka-ha/jar.sha256")" '.jarSha256 == $jar and .events == 1024 and .verifiedObjects == 9' "$report"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: kafka-ha-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/kafka-ha/
+          if-no-files-found: error
+          retention-days: 14

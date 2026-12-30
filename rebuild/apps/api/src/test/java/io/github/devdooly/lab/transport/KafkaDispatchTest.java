@@ -89,10 +89,20 @@ class KafkaDispatchTest {
     }
 
     @Test
-    void onlyOneLoopbackBootstrapIsAccepted() {
+    void acceptsOneToThreeLoopbackSeeds() {
         new KafkaDispatch("127.0.0.1:19092");
         new KafkaDispatch("localhost:9092");
-        for (String invalid : List.of("broker:9092", "127.0.0.1:9092,other:9092", "localhost:0", "[::1]:65536")) {
+        new KafkaDispatch("[::1]:9092,localhost:9093");
+        new KafkaDispatch("127.0.0.1:19092,127.0.0.1:29092,127.0.0.1:39092");
+    }
+
+    @Test
+    void rejectsEveryInvalidBootstrapBeforeUsingAnySeed() {
+        assertThatIllegalArgumentException().isThrownBy(() -> new KafkaDispatch(null));
+        for (String invalid : List.of("", "broker:9092", "127.0.0.1:9092,other:9092", "localhost:0",
+                "[::1]:65536", "localhost:1,localhost:1", ",localhost:1", "localhost:1,", "localhost:1,,localhost:2",
+                "localhost:1, localhost:2", "localhost:1,localhost:2,[::1]:3,localhost:4",
+                "127.0.0.1:9092,127.0.0.1:9093,192.0.2.1:9094")) {
             assertThatIllegalArgumentException().isThrownBy(() -> new KafkaDispatch(invalid));
         }
     }

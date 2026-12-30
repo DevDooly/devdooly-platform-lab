@@ -30,6 +30,12 @@ try {
     assert.ok(link.startsWith(base + 'snapshots/'));
     JSON.parse(await readFile(resolve(dist, link.slice(base.length)), 'utf8'));
   }
+  const cluster = page.locator('.kafka-ha');
+  await cluster.getByRole('heading', { name: 'Kafka 복제 상태' }).waitFor();
+  assert.equal(await cluster.locator('.ha-nodes [data-leader=true]').count(), 2);
+  assert.equal(await cluster.locator('.ha-nodes [data-offline=true]').count(), 0);
+  assert.equal(await cluster.locator('.drill-facts dd').first().innerText(), '3 / 3');
+  assert.ok((await cluster.innerText()).includes('1,024건'));
   for (const [index, status] of ['Healthy', 'Healthy', 'Degraded', 'Healthy'].entries()) {
     await page.locator('[aria-controls="deployment-detail"]').nth(index).click();
     assert.ok((await page.locator('#deployment-detail').innerText()).includes(status));

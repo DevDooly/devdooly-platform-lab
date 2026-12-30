@@ -49,6 +49,8 @@ Get-FileHash -Algorithm SHA256 -Path .local/objects/synthetic-v1-seed-42/*
 
 [실행 준비](../tests/integration/README.md)를 마친 뒤 `rebuild/`에서 `node tests/integration/live.mjs`를 실행한다. **플랫폼**의 상시 워커 영역은 5초마다 독립적으로 갱신한다. 30초 넘게 갱신되지 않은 신호와 지연 수치는 만료 표시한다. 아래 저장 기록은 상단에서 직접 다시 조회한다.
 
+시연은 [전용 브로커 3대와 컨트롤러 3대](../tests/integration/ha/README.md)를 시작한다. `cluster`로 작업과 소비 위치의 리더, 동기화된 복제본을 확인한다. 웹의 저장된 실험과 터미널의 현재 상태는 실행 시점이 다르다.
+
 1. `submit 43`을 입력하면 새 ID로 교정 데이터를 처리한다. 같은 시나리오를 별도로 반복하려면 `submit 43`을 다시 실행한다.
 2. `handoff` 후 `status`로 다음 세대가 처리 권한을 받았는지 확인한다. 이 명령은 정상 인계 시연이다.
 3. `exit`로 종료하고 `node tests/integration/recovery.mjs`를 실행하면 세 가지 실제 강제 종료와 자동 인계를 검증한다.

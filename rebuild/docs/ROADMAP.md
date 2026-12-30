@@ -21,6 +21,12 @@
 - [x] [독립 Spark SQL 대조, Iceberg 병합·만료와 Trino 시점별 조회](../tests/lakehouse/README.md)
 - [x] [공개 실습과 기술별 재현 절차](START_HERE.md), [고정 입력의 Java 비교와 JMH 측정](../benchmarks/README.md)
 
+## 추가 검증 · Kafka 고가용성
+
+- [x] [브로커 3대와 별도 컨트롤러 3대](adr/0004-kafka-ha.md) 구성, 두 토픽의 실제 동기화 조건 확인과 [로그·결과 대조](evidence/kafka-ha-baseline.json)
+- [ ] 브로커 리더 중단 중 작업 완료와 복귀 후 복제본 재동기화
+- [ ] 최소 동기화 수 미달 시 쓰기 차단과 원래 작업의 자동 재개
+
 ## 단계별 판단 기준
 
 | 순서 | 해결할 문제 | 완료 판단 기준 |
