@@ -42,7 +42,7 @@
 
 ## 추가 검증 · 전체 서비스
 
-- [ ] [세 노드에서 MariaDB와 Garage 복제·장애·복귀](../tests/service/)
+- [x] [세 노드에서 MariaDB와 Garage 복제·장애·복귀](../tests/service/)
 - [ ] API·워커·Kafka와 저장소를 함께 배치하고 작업 인계와 공개 결과 검증
 
 ## 단계별 판단 기준

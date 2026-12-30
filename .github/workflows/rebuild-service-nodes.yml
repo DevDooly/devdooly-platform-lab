@@ -1,6 +1,11 @@
 name: Verify K3s service availability
 on:
   workflow_dispatch:
+    inputs:
+      storage_only:
+        description: Run just the SQL and S3 node outage
+        type: boolean
+        default: false
   pull_request:
     paths:
       - '.github/workflows/rebuild-service-nodes.yml'
@@ -8,7 +13,8 @@ on:
       - 'rebuild/tests/nodes/**'
       - 'rebuild/tests/integration/fixture.mjs'
       - 'rebuild/tests/integration/ha/**'
-      - 'rebuild/apps/api/src/main/java/**'
+      - 'rebuild/tests/delivery/Dockerfile'
+      - 'rebuild/apps/api/**'
       - 'rebuild/lab.mjs'
 permissions:
   contents: read
@@ -16,7 +22,7 @@ jobs:
   nodes:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 70
     env:
       PYTHONPATH: tests/nodes
       SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -29,14 +35,28 @@ jobs:
           ref: ${{ env.SOURCE }}
           persist-credentials: false
           sparse-checkout: rebuild
-      - name: Test storage placement
-        run: python3 -B -m unittest discover -s tests/service -v
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+      - name: Check placement and build service JAR
+        run: |
+          python3 -B -m unittest discover -s tests/service -v
+          cd apps/api
+          sh ./mvnw -B -ntp clean verify
       - name: Check out the tested revision and verify the isolated guest environment
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE"
           bash tests/nodes/prepare.sh
-      - name: Stop an entire K3s server and verify SQL, signed S3 and local blocks
+      - name: Cut the storage guest and check data on local disks
+        if: inputs.storage_only
         run: python3 -Bu tests/service/storage_loss.py
+      - name: Deploy all six roles on each guest and check the end-to-end workload
+        if: ${{ !inputs.storage_only }}
+        run: python3 -Bu tests/service/service.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: service-nodes-${{ github.run_id }}-${{ github.run_attempt }}

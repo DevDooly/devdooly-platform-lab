@@ -53,7 +53,23 @@ class WorkerLoop {
                 Thread.sleep(750);
             }
             if (stopping) return;
-            var term = queue.promote(lease.owner());
+            WorkQueue.Lease term;
+            if (lease.replicated()) {
+                while (true) {
+                    lease.verifySession();
+                    var elected = queue.promoteMember(lease.owner());
+                    if (elected.isPresent()) {
+                        term = elected.get();
+                        break;
+                    }
+                    if (!announced) log.info("LAB_WORKER_STANDBY");
+                    announced = true;
+                    Thread.sleep(1000);
+                    if (stopping) return;
+                }
+            } else {
+                term = queue.promote(lease.owner());
+            }
             log.info("LAB_WORKER_ACTIVE generation={}", term.generation());
             loop(lease, term);
         } catch (InterruptedException interrupted) {

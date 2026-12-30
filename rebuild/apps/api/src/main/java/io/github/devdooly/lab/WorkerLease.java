@@ -33,6 +33,20 @@ final class WorkerLease implements AutoCloseable {
         }
     }
 
+    boolean replicated() throws SQLException {
+        try (var query = session.createStatement(); var rows = query.executeQuery("SELECT @@wsrep_on")) {
+            if (!rows.next()) throw new SQLException("Missing replication mode");
+            if (!rows.getBoolean(1)) return false;
+        }
+        // This dedicated connection checks only local session identity. A causal read
+        // barrier can outlast its 5s socket timeout while Galera installs a new view.
+        // All replicated state, including election, uses the normal synchronized pool.
+        try (var query = session.createStatement()) {
+            query.execute("SET SESSION wsrep_sync_wait=0");
+            return true;
+        }
+    }
+
     long owner() { return owner; }
 
     // Pool activity does not reset wait_timeout on the physical lock holder.

@@ -82,6 +82,23 @@ class WorkQueue {
         return new Lease(owner, generation);
     }
 
+    // GET_LOCK is local to one server. Replicate the owner and generation in the same
+    // transaction. Galera certification rejects concurrent writes to the singleton.
+    @Transactional
+    public Optional<Lease> promoteMember(long owner) {
+        // A standby must not lock a row that the local Galera applier updates on every heartbeat.
+        String read = "SELECT active_member FROM lab_worker WHERE singleton=1";
+        String current = db.queryForObject(read, String.class);
+        var view = GaleraView.read(db);
+        if (!view.eligible(current)) return Optional.empty();
+        if (!java.util.Objects.equals(current, db.queryForObject(read + " FOR UPDATE", String.class))) {
+            return Optional.empty();
+        }
+        var lease = promote(owner);
+        db.update("UPDATE lab_worker SET active_member=? WHERE singleton=1", view.local());
+        return Optional.of(lease);
+    }
+
     // Recheck the actual session as well as its generation. The lock row serializes takeover and mutation.
     void fence(Lease lease) {
         if (lockedGeneration() != lease.generation()) throw new LostLease();
@@ -91,7 +108,7 @@ class WorkQueue {
     @Transactional
     public void check(Lease lease) { fence(lease); }
 
-    // A successor cannot promote between the ownership check and a manual offset commit.
+    // The single-server row lock is local. Galera failover assumes the old VM has stopped.
     // The DB decision is already durable. Broker timeouts may cause replay, never a cleared slot.
     @Transactional
     public long brokerWrite(Lease lease, LongSupplier action) {
