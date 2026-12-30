@@ -12,6 +12,7 @@
 - [상시 시연](../tests/integration/LIVE.md)은 첫 작업 후 교정본을 처리하고 대기 워커로 인계한 뒤 1,000건을 접수했다. 워커 세대 2에서 커밋 3/3과 lag 0을 관측했다.
 - [리더 중단 기록](evidence/kafka-ha-failover.json)에서 작업 리더와 소비 위치 리더를 각각 SIGKILL로 종료했다. 남은 두 대가 각각 2/2, 3/3까지 커밋하고 내보내기를 마쳤다. 복귀 후 ISR 3과 지연 0, 같은 토픽·저장 디렉터리와 기존 판정·시각을 확인했다. [시간의 측정 기준](../tests/integration/ha/README.md)
 - [컨트롤러와 최소 동기화 수 시험](evidence/kafka-ha-durability.json)에서 선출된 KRaft 리더가 확인용 토픽 생성을 처리했다. 별도 브로커 두 대 중단 시 확인용 발행은 `NotEnoughReplicasException`으로 거절됐다. 워커는 새 판정 없이 작업을 유지했고 한 대 재기동 후 같은 작업을 마쳤다. 최초 관리 요청 연결 오류와 재시도 방식은 [실행 안내](../tests/integration/ha/README.md)에 남겼다.
+- [빈 볼륨 교체](evidence/kafka-ha-replacement.json)에서는 원래 볼륨을 다시 연결하지 않고 새 브로커를 만들었다. 기존 두 메시지의 지문이 복구 전후에 같았다. 새 리더가 처리한 1,000건을 포함해 최종 로그 지문은 다른 세 실험과 동일했다. [검증기와 오류 사례](../tests/integration/ha/verify.test.mjs)는 보고서의 모순과 지문 불일치를 검사한다.
 
 ## 공개 실습과 Java 측정
 

@@ -60,6 +60,30 @@ for (const [name, corrupt] of [
     },
   ],
   [
+    'replacement reused the old volume',
+    (r) => {
+      r.replacement.newDirectory = false;
+    },
+  ],
+  [
+    'unverified empty disk',
+    (r) => {
+      r.replacement.verifiedEmptyVolume = false;
+    },
+  ],
+  [
+    'wrong broker serving the rebuilt log',
+    (r) => {
+      r.replacement.rebuilt.data.leader = 3;
+    },
+  ],
+  [
+    'different log on the new leader',
+    (r) => {
+      r.replacement.rebuiltHash = '1'.repeat(64);
+    },
+  ],
+  [
     'different log with the same count',
     (r) => {
       r.durability.logSha256 = '0'.repeat(64);

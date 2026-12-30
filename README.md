@@ -19,6 +19,15 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 **[브로커 2대가 멈추면](rebuild/docs/evidence/kafka-ha-durability.json)** 동기화된 복제본이 한 개만 남습니다. Kafka가 쓰기를 거부했고 워커는 새 판정 없이 원본을 보존했습니다. 한 대만 다시 켜자 보류된 1,000건을 재접수 없이 처리했습니다. 별도 KRaft 리더 중단 구간에서도 두 컨트롤러가 메타데이터를 기록했고 복귀한 컨트롤러가 이를 따라잡았습니다.
 
+**[원래 볼륨을 잃으면](rebuild/docs/evidence/kafka-ha-replacement.json)** 중단된 브로커를 빈 볼륨의 새 컨테이너로 교체합니다. 원래 노드를 계속 꺼 둔 채 두 토픽을 복제했고, 새 리더에서 이전 메시지를 다시 읽고 1,000건을 추가 처리했습니다. [재현 절차와 측정 조건](rebuild/tests/integration/ha/README.md)
+
+<details>
+<summary>브로커 1번이 멈춘 동안 2번이 작업을 이어받은 화면 펼치기</summary>
+
+[![작업 리더가 1번에서 2번으로 바뀐 뒤 브로커 두 대가 남은 상태에서 소비 위치가 2/2로 전진했습니다.](rebuild/docs/kafka-ha.png)](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+
+</details>
+
 **[브로커와 처리 워커가 함께 멈춘 경우](rebuild/tests/integration/COMBINED.md)**도 확인했습니다. DB 커밋 직후 Kafka와 처리 JVM을 차례로 강제 종료했습니다. 대기 워커는 브로커가 꺼진 동안 621ms 만에 처리 권한을 이어받았습니다. Kafka 재기동 후 추가 발행 없이 남은 메시지 한 건을 처리했습니다. [측정 조건과 원문](rebuild/docs/evidence/combined-recovery.json)
 
 배포와 복구는 전용 단일 노드와 일회용 저장소에서 검증했습니다. 운영 미니 PC의 상태와 원본 프로젝트의 과거 결과는 [원본 분석](rebuild/docs/ORIGINAL.md)에서 구분합니다.

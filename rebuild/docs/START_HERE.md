@@ -67,6 +67,8 @@ Get-FileHash -Algorithm SHA256 -Path .local/objects/synthetic-v1-seed-42/*
 
 **두 대 중단**을 선택하고 쓰기가 차단된 상태와 한 대가 돌아온 뒤의 커밋을 비교한다. [판정 기준](../tests/integration/ha/README.md)에 따라 콘솔에서 `node tests/integration/ha/durability.mjs`를 실행한다. KRaft 리더와 토픽 리더가 담당하는 일을 구분한다.
 
+**빈 볼륨**에서 기존 볼륨 격리, 새 볼륨 복구, 새 리더 쓰기를 순서대로 선택한다. `node tests/integration/ha/replacement.mjs`를 실행하고 [실측 원본](evidence/kafka-ha-replacement.json)의 `beforeHash`와 `rebuiltHash`를 대조한다. 살아 있는 복제본에서 로그를 받아오는 경우다.
+
 같은 화면의 **Kafka 중단과 소비 위치 복원**에서 브로커 중단과 재처리 완료를 비교한다. 미관측과 0의 차이를 확인한다. [격리 재현 절차](../tests/integration/KAFKA.md)를 따라 `node tests/integration/kafka-recovery.mjs`를 실행한다. 최종 3/3을 보기 전에 `beforeStop`과 `beforeWorker`가 모두 2/3인지 확인한다.
 
 ## 8. SQL과 저장 파일 확인하기

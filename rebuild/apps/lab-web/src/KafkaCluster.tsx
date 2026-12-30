@@ -1,3 +1,4 @@
+import disk from '../../../docs/evidence/kafka-ha-replacement.json';
 import durability from '../../../docs/evidence/kafka-ha-durability.json';
 import { useState } from 'react';
 import failover from '../../../docs/evidence/kafka-ha-failover.json';
@@ -116,7 +117,7 @@ function leaderSteps(scenario: number): Step[] {
       note:
         `재기동 요청 후 ${sec(test.fullIsrAfterMs)}에 두 토픽 모두 복제본 3개가 동기화됐습니다. ` +
         (test.preferredElectionRequested
-          ? '복제가 끝난 뒤 원래 리더를 다시 지정해 장애 중 기록까지 직접 읽었습니다.'
+          ? '복제가 끝난 뒤 원래 리더를 다시 지정해 장애 중 쓴 메시지도 읽었습니다.'
           : '복귀 전후의 메시지와 판정, 완료 시각이 모두 일치했습니다.'),
     },
   ];
@@ -154,10 +155,39 @@ const minimum: Step[] = [
   },
 ];
 
+const replacement: Step[] = [
+  {
+    label: '종료 직전',
+    state: disk.before,
+    metric: '기준 작업 완료',
+    note: `작업 리더 ${disk.target}번을 중단했습니다. 원래 컨테이너와 볼륨은 실험이 끝날 때까지 연결하지 않았습니다.`,
+  },
+  {
+    label: '기존 볼륨 격리',
+    state: disk.whileDown,
+    metric: '작업 1건 추가',
+    incident: true,
+    note: `작업 리더가 ${disk.whileDown.data.leader}번으로 바뀌자 남은 두 대에서 교정 입력 12건을 처리했습니다. 원래 브로커가 없는 상태에서 두 메시지의 순서와 입력 지문을 남겼습니다.`,
+  },
+  {
+    label: '새 볼륨 복구',
+    state: disk.rebuilt,
+    metric: sec(disk.provisionAndSyncMs),
+    note: `원래 브로커 ID로 새 컨테이너와 빈 볼륨을 만들었습니다. 생성 요청 후 ${sec(disk.provisionAndSyncMs)}에 작업과 소비 위치가 모두 동기화됐습니다. 새 브로커가 리더가 된 뒤 이전 두 메시지를 다시 읽어 지문을 대조했습니다.`,
+  },
+  {
+    label: '새 리더 쓰기',
+    state: disk.afterWrite,
+    metric: '1,000건 처리',
+    note: `새 브로커 ${disk.target}번이 리더인 상태에서 1,000건을 추가로 처리했습니다. 세 작업의 메시지 순서, 판정과 원래 완료 시각, 객체 지문을 확인했습니다.`,
+  },
+];
+
 const scenarios = [
   { label: '작업 리더', stages: leaderSteps(0), at: failover.recordedAt },
   { label: '소비 위치 리더', stages: leaderSteps(1), at: failover.recordedAt },
   { label: '두 대 중단', stages: minimum, at: durability.recordedAt },
+  { label: '빈 볼륨', stages: replacement, at: disk.recordedAt },
 ];
 
 export default function KafkaCluster() {
@@ -169,11 +199,11 @@ export default function KafkaCluster() {
     <section className="panel rehearsal kafka-ha" aria-labelledby="ha-title">
       <div className="panel-top">
         <h2 id="ha-title">Kafka 장애와 복제 복구</h2>
-        <small>단일 호스트 · {at.slice(0, 10)} UTC</small>
+        <small>저장된 기록 · {at.slice(0, 10)} UTC</small>
       </div>
       <p>
-        작업과 소비 위치는 서로 다른 토픽에 저장합니다. 한 대가 멈추면 남은 두 대가 처리를 이어갑니다. 두 대가
-        멈추면 쓰기가 어떻게 달라지는지 비교해 보세요.
+        작업과 소비 위치는 서로 다른 토픽에 저장합니다. 한 호스트에서 브로커 3대와 컨트롤러 3대를 따로
+        실행했습니다. 두 대가 멈추면 쓰기가 어떻게 달라지는지 비교해 보세요.
       </p>
       <div className="ha-modes" role="group" aria-label="장애 대상">
         {scenarios.map(({ label }, i) => (
@@ -223,18 +253,19 @@ export default function KafkaCluster() {
         <a href={repo + '/tests/integration/ha/README.md'}>직접 실행하기</a>
         <a href={repo + '/docs/evidence/kafka-ha-failover.json'}>리더 장애 기록</a>
         <a href={repo + '/docs/evidence/kafka-ha-durability.json'}>쓰기 거부 기록</a>
+        <a href={repo + '/docs/evidence/kafka-ha-replacement.json'}>빈 볼륨 복구</a>
         <a href={repo + '/docs/evidence/kafka-ha-baseline.json'}>기준 실행 원본</a>
       </p>
       <details className="ha-control">
         <summary>KRaft 리더가 멈춘 동안 메타데이터를 변경할 수 있었을까?</summary>
         <p>
-          브로커 세 대를 모두 켠 상태에서 컨트롤러 {controller.target}번을 강제 종료했습니다.
+          브로커 세 대를 모두 켠 상태에서 컨트롤러 {controller.target}번을 강제 종료했습니다.{' '}
           {controller.replacement}번이 새 리더가 됐고 선출 세대는 {controller.epochBefore} →{' '}
           {controller.epochAfter}로 바뀌었습니다. 새 토픽을 만들고 세 복제본이 동기화된 뒤 교정 작업을
           처리했습니다.
         </p>
         <p>
-          기존 컨트롤러의 재기동 요청 후 {sec(controller.catchUpMs)}에 중단 중 확정된 위치{' '}
+          중단했던 컨트롤러의 재기동 요청 후 {sec(controller.catchUpMs)}에 중단 중 확정된 위치{' '}
           {controller.metadataCommittedWhileDown}까지 따라잡았음을 확인했습니다. 복귀 후 관측한 로그 끝은{' '}
           {controller.returnedVoterEnd}입니다.
         </p>

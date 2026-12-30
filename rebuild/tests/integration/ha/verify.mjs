@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 
 const full = [1, 2, 3];
 const voters = [101, 102, 103];
-const reports = ['baseline', 'failover', 'durability'];
+const reports = ['baseline', 'failover', 'durability', 'replacement'];
 
 function check(condition) {
   assert.ok(condition, 'Incomplete or inconsistent Kafka evidence');
@@ -110,6 +110,21 @@ export function verify(bundle, jar) {
   state(durability.recovered, full, 3);
   check(durability.sameJobAndSource === true);
   measured(durability.workResumedAfterMs, durability.fullIsrAfterMs);
+  const r = bundle.replacement;
+  check(r.originalStayedOffline === true && r.newContainer === true && r.verifiedEmptyVolume === true);
+  check(r.newDirectory === true && r.sameBrokerId === true && r.target === r.before.data.leader);
+  check(r.target === r.rebuilt.data.leader && r.target === r.afterWrite.data.leader);
+  measured(r.provisionAndSyncMs);
+  state(r.before, full, 1);
+  state(
+    r.whileDown,
+    full.filter((n) => n !== r.target),
+    2,
+  );
+  state(r.rebuilt, full, 2);
+  state(r.afterWrite, full, 3);
+  assert.equal(r.beforeHash, failover.cases[0].whileDownProof.logSha256);
+  assert.equal(r.beforeHash, r.rebuiltHash);
 }
 
 if (import.meta.main) {

@@ -34,7 +34,7 @@ try {
   await cluster.getByRole('heading', { name: 'Kafka 장애와 복제 복구' }).waitFor();
   const modes = cluster.getByRole('group', { name: '장애 대상' }).getByRole('button');
   const steps = cluster.locator('[aria-controls="ha-detail"]');
-  assert.equal(await modes.count(), 3);
+  assert.equal(await modes.count(), 4);
   for (const scenario of [0, 1]) {
     await modes.nth(scenario).click();
     assert.equal(await steps.nth(1).getAttribute('aria-pressed'), 'true');
@@ -82,6 +82,32 @@ try {
   await controller.locator('summary').click();
   assert.ok((await controller.innerText()).includes('중단 중 확정된 위치'));
   await controller.locator('summary').click();
+  await modes.nth(3).click();
+  const newLeader = details.locator('.ha-nodes tbody tr').first().locator('[data-leader=true]');
+  let original;
+  for (const [i, count] of [1, 2, 2, 3].entries()) {
+    await steps.nth(i).click();
+    assert.equal(await details.locator('[data-offline=true]').count(), i === 1 ? 3 : 0);
+    const cell = await newLeader.evaluate((el) => el.cellIndex);
+    if (i === 0) original = cell;
+    if (i === 1) assert.notEqual(cell, original);
+    if (i > 1) assert.equal(cell, original);
+    assert.equal(await details.locator('.drill-facts dd').last().innerText(), count + ' / ' + count);
+  }
+  for (const width of [320, 390, 600, 601, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1024 });
+    for (const mode of [0, 1, 2, 3]) {
+      await modes.nth(mode).click();
+      for (const step of await steps.all()) {
+        await step.click();
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          'Kafka overflow at width ' + width + ' in scenario ' + mode,
+        );
+      }
+    }
+  }
+  console.log('Verified blank-volume recovery and a new write through the rebuilt leader.');
   await modes.first().click();
   assert.ok((await cluster.innerText()).includes('1,024건'));
   console.log('Verified leader replacement, writes during each outage and full ISR recovery.');

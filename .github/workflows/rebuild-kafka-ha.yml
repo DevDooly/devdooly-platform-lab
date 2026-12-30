@@ -57,6 +57,8 @@ jobs:
         run: node tests/integration/ha/failover.mjs > "$RUNNER_TEMP/kafka-ha/failover.json"
       - name: Replace the controller leader, refuse unsafe writes at ISR one and resume at two
         run: node tests/integration/ha/durability.mjs > "$RUNNER_TEMP/kafka-ha/durability.json"
+      - name: Rebuild the missing replica onto a blank volume and read from the replacement
+        run: node tests/integration/ha/replacement.mjs > "$RUNNER_TEMP/kafka-ha/replacement.json"
       - name: Verify the JAR and all public reports
         run: |
           node tests/integration/ha/verify.mjs "$RUNNER_TEMP/kafka-ha"
