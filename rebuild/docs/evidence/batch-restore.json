@@ -1,0 +1,72 @@
+{
+  "kind": "local-batch-restore",
+  "schemaVersion": 1,
+  "jarSha256": "bc59879a3bb5a42f386bb7f3a7bb55c2dbf8a57c28a85992cb9a30c8bef0d493",
+  "sourceRemovedBeforeRestore": true,
+  "emptyTargetVerified": true,
+  "database": {
+    "runs": 3,
+    "events": 1024,
+    "tables": 5,
+    "dumpBytes": 119111,
+    "dumpSha256": "4c62451548992584e40a0dd08fbef7356b5dce0873fe70fc9e3a48f1467c0473",
+    "timestampsAndOutcomesPreserved": true
+  },
+  "objects": [
+    {
+      "key": "synthetic-v1-seed-42/failures.json",
+      "bytes": 443,
+      "sha256": "0811f4df7d5a449fb29f54028c43b406c0443ea7eb850c35ddac5d9cd4612289"
+    },
+    {
+      "key": "synthetic-v1-seed-42/raw.ndjson",
+      "bytes": 1100,
+      "sha256": "39ba10d8c47dce790f3ccc9c9134fea593d6de31f1f3a7992ca61d9f554da3b5"
+    },
+    {
+      "key": "synthetic-v1-seed-42/result.json",
+      "bytes": 1766,
+      "sha256": "e8c78b95f7abb672d01557b8c9badfb65c5ef44b49212afa646b0869ecaa7bc4"
+    },
+    {
+      "key": "synthetic-v1-seed-43/failures.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "key": "synthetic-v1-seed-43/raw.ndjson",
+      "bytes": 1104,
+      "sha256": "1f60bd131947ef2be408710b876fb9df0fc7fce22dca5c1f4e5b3b720592f04f"
+    },
+    {
+      "key": "synthetic-v1-seed-43/result.json",
+      "bytes": 1732,
+      "sha256": "f9593093d710fe6bdb10535bce99b0b8a26c1392ae3d250d174b0742d653d507"
+    },
+    {
+      "key": "synthetic-v2-seed-42/failures.json",
+      "bytes": 47168,
+      "sha256": "00959873036f675bfa14adfc24da3b754ccf3c3315712bce213be08b9088ee82"
+    },
+    {
+      "key": "synthetic-v2-seed-42/raw.ndjson",
+      "bytes": 99600,
+      "sha256": "0cb932e1fd7dbadae90edb3558bbf5a1aa88603ff809f45959d18b3c266df104"
+    },
+    {
+      "key": "synthetic-v2-seed-42/result.json",
+      "bytes": 157294,
+      "sha256": "e56864df1927cd49709725d389286b1c773a60e69fdbcff85d782ab66db77fb8"
+    }
+  ],
+  "kafka": {
+    "source": {
+      "committed": 3,
+      "end": 3,
+      "lag": 0
+    },
+    "restored": false,
+    "targetTopicPresent": false
+  },
+  "evidenceRecordedAt": "2026-12-30T09:04:54.478Z"
+}

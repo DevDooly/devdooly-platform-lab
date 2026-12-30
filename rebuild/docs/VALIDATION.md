@@ -18,6 +18,14 @@ Windows에서 API와 두 대의 워커를 별도 Java 프로세스로 실행했�
 
 상시 워커 추가 후 Java 44개, 웹 25개와 Astro 검사 26개 파일을 통과했다. Chromium에서 빈 작업 목록, 관측 요청 실패와 재시도, 반복 ID 표시를 점검했다.
 
+## 원본 환경을 제거한 뒤 복원
+
+로컬 Docker에서 완료한 세 작업을 백업한 뒤 원본 컨테이너와 익명 볼륨을 정리했다. 새 MariaDB와 빈 Garage 버킷에 논리 덤프 119,111바이트와 객체 9개를 복원했다. 조회 전용 API로 테이블 5개에 저장한 작업 3개와 판정 1,024개의 순서·내용, 시작·처리·저장 시각을 대조했다. 9개 파일은 각각 바이트와 SHA-256이 일치했다. 새 Kafka에는 작업 토픽이 없음을 확인했다. 로그·소비 위치와 진행 중인 작업은 복원 대상에서 제외했다.
+
+[실측 JSON](evidence/batch-restore.json) · [복원 순서](../tests/integration/RESTORE.md) · [검증 코드](../tests/integration/restore.mjs)
+
+같은 JAR로 [워커 강제 종료 시험도 다시 실행](evidence/worker-recheck.json)했다. 세 번 모두 자동 인계가 완료됐다. 두 JSON의 `jarSha256`이 일치한다. 재시험에서 승격은 131~338ms, API의 복구 확인은 1,267~1,814ms였다. 최초 표와 재시험은 각각 독립 실행 결과다.
+
 ## 최초 재구현 시 검증
 
 | 검증 | 결과 | 재현 위치 |
@@ -42,6 +50,7 @@ npm run browser
 cd ../..
 node tests/integration/restart.mjs
 node tests/integration/recovery.mjs
+node tests/integration/restore.mjs
 ```
 
 원본 대조는 로컬 Git 객체에 `c754035`가 있어야 한다. 지정된 원본 Java 파일 세 개를 읽고 임시 폴더에 새 판정기와 함께 컴파일한다. 현재 브랜치의 앱 빌드에는 원본 코드가 들어가지 않는다. Docker 통합은 [고정 이미지 세 개](../tests/integration/README.md)를 먼저 준비해야 한다.

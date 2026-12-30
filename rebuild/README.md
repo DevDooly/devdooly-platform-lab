@@ -22,6 +22,12 @@ node tests/integration/live.mjs
 
 마지막 명령은 API와 두 워커를 계속 실행한다. 출력된 주소에서 **플랫폼**을 열고 터미널에서 `submit 43`, `handoff`, `status`를 실행해 추가 접수와 세대 변경을 확인한다. `exit`로 시연을 종료하면 임시 데이터를 포함한 전용 환경이 정리된다. [시연 안내](tests/integration/LIVE.md)
 
+## 새 DB와 버킷에 복원하기
+
+`node tests/integration/restore.mjs`는 이미 완료한 작업의 DB와 파일을 백업하고 원본 환경을 정리한 뒤 새 환경으로 복원한다. 첫 실행의 시각과 판정 1,024건, 객체 9개의 바이트를 대조한다. Kafka 로그와 소비 위치는 복원하지 않는다.
+
+[복원 절차](tests/integration/RESTORE.md) · [복원 결과](docs/evidence/batch-restore.json)
+
 ## 기본 실행
 
 JDK 21과 Node.js 24를 준비하고 이 문서가 있는 디렉터리에서 실행한다. 첫 빌드는 npm과 Maven 의존성을 받는다.
