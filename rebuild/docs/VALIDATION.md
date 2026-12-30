@@ -6,9 +6,9 @@
 
 ## 공개 실습과 Java 측정
 
-[구간 계산 실습](../benchmarks/README.md) · [Windows 측정 180개](evidence/intervals-windows.json) · [기술 노트](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide)
+[구간 계산 실습](../benchmarks/README.md) · [Windows 측정 180개](evidence/intervals-windows.json) · [Linux 측정 180개](evidence/intervals-linux.json) · [기술 노트](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide)
 
-두 구현을 고정 입력의 식과 3,000개 독립 격자 사례로 대조했다. 조합별 3개 JVM에서 준비 4회와 측정 5회를 실행했다. 구간 4,096개를 이어 붙이면 경계마다 전체 검사하는 방식이 평균 18,188.23µs, 정렬 후 순회하는 방식이 167.63µs였다. 같은 묶음을 포개면 각각 68.05µs와 26.77µs였다. 하나의 합성 입력 분포에서 얻은 차이를 워커 처리량에 적용할 수 없다.
+Windows와 Ubuntu 러너에서 각각 측정했고 Java 소스와 POM의 지문, JMH 설정이 일치했다. 두 구현을 고정 입력의 식과 3,000개 독립 격자 사례로 대조했다. 조합별 3개 JVM에서 준비 4회와 측정 5회를 실행했다. Windows에서 구간 4,096개를 이어 붙이면 경계마다 전체 검사하는 방식이 평균 18,188.23µs, 정렬 후 순회하는 방식이 167.63µs였다. 같은 묶음을 포개면 각각 68.05µs와 26.77µs였다. 하나의 합성 입력 분포에서 얻은 차이를 워커 처리량에 적용할 수 없다.
 
 ## Spark·Iceberg·Trino
 

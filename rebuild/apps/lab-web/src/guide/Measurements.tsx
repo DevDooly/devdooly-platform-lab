@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import linux from '../../../../docs/evidence/intervals-linux.json';
 import windows from '../../../../docs/evidence/intervals-windows.json';
 
-const reports = [windows];
+const reports = [windows, linux];
 const source = 'https://github.com/DevDooly/devdooly-platform-lab/blob/main/rebuild/';
 const sizes = [64, 512, 4096];
 const format = (n: number) =>

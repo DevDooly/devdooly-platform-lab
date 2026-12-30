@@ -1,3 +1,4 @@
+import linux from '../../../docs/evidence/intervals-linux.json' with { type: 'json' };
 import windows from '../../../docs/evidence/intervals-windows.json' with { type: 'json' };
 import lake from '../../../docs/evidence/lakehouse.json' with { type: 'json' };
 import broker from '../../../docs/evidence/kafka-recovery.json' with { type: 'json' };
@@ -94,7 +95,9 @@ test('독립 판정과 Iceberg 파일 병합 전후·만료 후 조회 결과가
 });
 
 test('JMH 비교에 입력·환경·독립 JVM 세 개의 반복 측정값이 모두 있다', () => {
-  for (const report of [windows]) {
+  assert.deepEqual([windows.environment.os, linux.environment.os], ['Windows', 'Linux']);
+  assert.deepEqual(windows.settings, linux.settings);
+  for (const report of [windows, linux]) {
     assert.equal(report.kind, 'interval-jmh');
     assert.match(report.jarSha256, /^[a-f0-9]{64}$/);
     assert.match(report.sourceSha256, /^[a-f0-9]{64}$/);

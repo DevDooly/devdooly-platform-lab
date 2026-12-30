@@ -89,6 +89,7 @@ try {
     [11, 1],
   ]);
   const machines = page.getByRole('group', { name: '측정 환경' }).getByRole('button');
+  assert.equal(await machines.count(), 2);
   const placements = page.getByRole('group', { name: '구간 배치' }).getByRole('button');
   const sizes = page.getByRole('group', { name: '구간 수' }).getByRole('button');
   for (let j = 0; j < Math.max(await machines.count(), 1); j++) {
