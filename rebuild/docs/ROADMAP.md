@@ -40,6 +40,11 @@
 - [x] [Kafka 가동 중 세 VM을 한 대씩 중단하고 살아남은 노드에서 처리한 작업과 복귀한 디스크의 읽기·쓰기 확인](evidence/k3s-nodes/outage.json)
 - [x] [첫 작업, 단절 관측과 복귀 시각을 구분한 공개 실험](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)과 [원본 검증](../tests/nodes/README.md)
 
+## 추가 검증 · 전체 서비스
+
+- [ ] [세 노드에서 MariaDB와 Garage 복제·장애·복귀](../tests/service/)
+- [ ] API·워커·Kafka와 저장소를 함께 배치하고 작업 인계와 공개 결과 검증
+
 ## 단계별 판단 기준
 
 | 순서 | 해결할 문제 | 완료 판단 기준 |
