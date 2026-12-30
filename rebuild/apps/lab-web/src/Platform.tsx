@@ -1,12 +1,22 @@
-import { endpoint, type Snapshot } from './model.ts';
+import { endpoint, recorded, runLabel, type Snapshot } from './model.ts';
 import { Icon } from './Icon.tsx';
+import WorkerPanel from './WorkerPanel.tsx';
 
 export const stamp = (iso: string) => new Date(iso).toLocaleString('ko-KR', { hour12: false });
 
-export default function Platform({ snapshot }: { snapshot: Snapshot }) {
-  const external = snapshot.mode === 'integration';
+export default function Platform({ snapshot }: { snapshot?: Snapshot }) {
   return (
     <div className="platform">
+      <WorkerPanel />
+      {snapshot && <SavedRuns snapshot={snapshot} />}
+    </div>
+  );
+}
+
+function SavedRuns({ snapshot }: { snapshot: Snapshot }) {
+  const external = snapshot.mode === 'integration';
+  return (
+    <>
       <div className="pipeline panel">
         {[
           '합성 입력',
@@ -23,13 +33,23 @@ export default function Platform({ snapshot }: { snapshot: Snapshot }) {
       </div>
       <section className="panel journal">
         <h2>작업별 저장 기록</h2>
-        <p>DB 처리와 파일 확인 시각을 따로 기록합니다. 지문은 저장 당시의 SHA-256 값입니다.</p>
+        {snapshot.runs.length === 0 ? (
+          <p>완료된 실행이 없습니다. 작업이 끝나면 상단에서 다시 조회하세요.</p>
+        ) : (
+          <p>
+            DB 처리와 파일 확인 시각을 따로 기록합니다. 지문은 저장 당시의 SHA-256 값입니다.
+            {external &&
+              ' 이 목록은 ' +
+                stamp(snapshot.observedAt) +
+                '에 조회했습니다. 상단에서 다시 조회할 수 있습니다.'}
+          </p>
+        )}
         {snapshot.runs.map((run) => {
           const job = snapshot.jobs.find((j) => j.id === run.id)!;
           return (
             <details key={run.id}>
               <summary>
-                <b>{run.name}</b>
+                <b>{runLabel(run)}</b>
                 <span>{run.id}</span>
                 <em>{job.exportedAt ? '저장 확인' : '확인 대기'}</em>
               </summary>
@@ -54,12 +74,13 @@ export default function Platform({ snapshot }: { snapshot: Snapshot }) {
         })}
       </section>
       <section className="panel journal">
-        <h2>조회 API</h2>
+        <h2>{recorded ? '저장한 API 응답' : '조회 API'}</h2>
         <p>링크에서 응답 원문을 확인할 수 있습니다. 작업을 시작하는 API는 제공하지 않습니다.</p>
         {[
           'demo/runs',
           ...snapshot.runs.map((r) => 'demo/runs/' + r.id),
           'jobs/observation',
+          ...(recorded ? [] : ['worker/observation']),
           'platform/summary',
           'platform/releases',
         ].map((path) => (
@@ -68,6 +89,6 @@ export default function Platform({ snapshot }: { snapshot: Snapshot }) {
           </a>
         ))}
       </section>
-    </div>
+    </>
   );
 }

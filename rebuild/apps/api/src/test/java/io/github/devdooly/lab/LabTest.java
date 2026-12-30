@@ -43,6 +43,17 @@ class LabTest {
         return client.send(req, HttpResponse.BodyHandlers.ofString());
     }
 
+    @Test void workerObservationIsReadOnlyAndContainsNoConnectionDetails() throws Exception {
+        var response = request("GET", "/api/worker/observation");
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
+        assertThat(response.body()).doesNotContain("jdbc:", "127.0.0.1", "password", "secret", "accessKey");
+        var view = mapper.readTree(response.body());
+        assertThat(view.get("enabled").booleanValue()).isFalse();
+        assertThat(view.get("items").size()).isZero();
+        assertThat(request("POST", "/api/worker/observation").statusCode()).isEqualTo(405);
+    }
+
     @Test void mixedStorageModesAreRejected() {
         Lab.verifyMode(true, "integration", "MariaDB");
         Lab.verifyMode(false, "local", "H2");

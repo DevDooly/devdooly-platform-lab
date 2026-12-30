@@ -1,0 +1,42 @@
+package io.github.devdooly.lab;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import org.springframework.core.env.Environment;
+
+/** One physical MariaDB session per candidate. Do not return a named lock to the connection pool. */
+final class WorkerLease implements AutoCloseable {
+    static final String LOCK = "devdooly_lab_worker_v1";
+    private final Connection session;
+    private long owner;
+
+    WorkerLease(Environment env) throws SQLException {
+        var url = env.getRequiredProperty("spring.datasource.url");
+        if (!"jdbc:mariadb://127.0.0.1:13306/lab_rebuild".equals(url)) {
+            throw new IllegalArgumentException("The integration database must be local");
+        }
+        session = DriverManager.getConnection(url + "?connectTimeout=3000&socketTimeout=5000",
+            env.getRequiredProperty("spring.datasource.username"), env.getRequiredProperty("spring.datasource.password"));
+    }
+
+    boolean acquire() throws SQLException {
+        if (owner != 0) throw new IllegalStateException("Already acquired");
+        try (var query = session.prepareStatement("SELECT GET_LOCK(?, 0), CONNECTION_ID()")) {
+            query.setString(1, LOCK);
+            try (var row = query.executeQuery()) {
+                if (!row.next() || row.getObject(1) == null) throw new SQLException("Cannot check lease");
+                if (row.getInt(1) == 0) return false;
+                owner = row.getLong(2);
+                return true;
+            }
+        }
+    }
+
+    long owner() { return owner; }
+
+    @Override public void close() throws SQLException {
+        // Closing a non-pooled session releases its named lock, including on process death.
+        session.close();
+    }
+}

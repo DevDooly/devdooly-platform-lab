@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { save } from './export.ts';
 import { Icon } from './Icon.tsx';
-import { base, capturedAt, load, recorded, type Run, type Snapshot } from './model.ts';
+import { base, capturedAt, load, recorded, runLabel, type Run, type Snapshot } from './model.ts';
 import { Distribution, Plot } from './Charts.tsx';
 import Signal from './Signal.tsx';
 import Events from './Events.tsx';
@@ -22,8 +22,7 @@ function download(run: Run) {
   save(run.id + '.json', JSON.stringify(document, null, 2), 'application/json');
 }
 
-function Lab({ runs, index, select }: { runs: Run[]; index: number; select: (i: number) => void }) {
-  const run = runs[index];
+function Lab({ runs, run, select }: { runs: Run[]; run: Run; select: (id: string) => void }) {
   const [filter, setFilter] = useState('');
   const [revision, reset] = useState(0);
   return (
@@ -40,16 +39,14 @@ function Lab({ runs, index, select }: { runs: Run[]; index: number; select: (i: 
             <label>
               <Icon name="stack" />
               <select
-                value={index}
+                value={runs.indexOf(run)}
                 aria-label="실행 선택"
-                onChange={(e) => {
-                  select(Number(e.target.value));
-                  setFilter('');
-                }}
+                title={run.id}
+                onChange={(e) => select(runs[e.target.selectedIndex].id)}
               >
                 {runs.map((r, i) => (
                   <option key={r.id} value={i}>
-                    {r.name} · {r.inputCount.toLocaleString('ko')}건
+                    {runLabel(r)} · {r.inputCount.toLocaleString('ko')}건
                   </option>
                 ))}
               </select>
@@ -80,7 +77,8 @@ function Lab({ runs, index, select }: { runs: Run[]; index: number; select: (i: 
 
 export default function App() {
   const [snapshot, save] = useState<Snapshot>();
-  const [index, select] = useState(0);
+  const [selectedId, select] = useState<string>();
+  const selected = snapshot?.runs.find((run) => run.id === selectedId) ?? snapshot?.runs[0];
   const [page, go] = useState('lab');
   const [tick, refresh] = useState(0);
   const [error, fail] = useState(false);
@@ -102,6 +100,8 @@ export default function App() {
     wait(true);
     load(signal)
       .then((result) => {
+        if (controller.signal.aborted) return;
+        select((id) => (result.runs.some((run) => run.id === id) ? id : result.runs[0]?.id));
         save(result);
         fail(false);
       })
@@ -171,10 +171,34 @@ export default function App() {
             <button onClick={() => refresh((v) => v + 1)}>다시 조회</button>
           </div>
         )}
-        {page === 'lab' && snapshot && <Lab runs={snapshot.runs} index={index} select={select} />}
+        {page === 'lab' &&
+          snapshot &&
+          (selected ? (
+            <Lab key={selected.id} runs={snapshot.runs} run={selected} select={select} />
+          ) : (
+            <section className="hero">
+              <Signal />
+              <div className="copy">
+                <h1>센서 데이터 검증</h1>
+                <p role="status">최근 작업 중 처리가 끝난 실행이 없습니다.</p>
+                <div className="actions">
+                  <button
+                    onClick={() => {
+                      location.hash = 'platform';
+                    }}
+                  >
+                    워커 상태 보기
+                  </button>
+                  <button disabled={busy} onClick={() => refresh((v) => v + 1)}>
+                    목록 새로고침
+                  </button>
+                </div>
+              </div>
+            </section>
+          ))}
         {page === 'compare' && (
           <Compare
-            runs={snapshot?.runs ?? []}
+            runs={snapshot?.runs.map((run) => ({ ...run, name: runLabel(run) })) ?? []}
             source={
               recorded
                 ? '저장된 기록 · ' + capturedAt
@@ -184,7 +208,7 @@ export default function App() {
             }
           />
         )}
-        {page === 'platform' && snapshot && <Platform snapshot={snapshot} />}
+        {page === 'platform' && <Platform snapshot={snapshot} />}
         {page === 'guide' && <Guide />}
         {!snapshot && busy && page !== 'guide' && <p role="status">실행 결과를 읽고 있습니다.</p>}
       </main>

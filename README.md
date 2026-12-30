@@ -8,6 +8,12 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 기준 입력 12건에서 실패 3건과 중복 2건을 찾아 교정 전후의 다섯 행을 비교합니다. 공개 화면은 Java 실행 결과를 저장한 기록입니다. 새 버전의 [소스와 로컬 실행](rebuild/) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [다음 작업](rebuild/docs/ROADMAP.md)을 함께 볼 수 있습니다.
 
+### [상시 워커 두 대로 장애 복구하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+
+단일 Kafka 파티션에서 한 대가 처리하고 한 대가 대기합니다. **DB 커밋 직전·직후와 두 결과 파일을 저장하는 사이**에 처리 중인 JVM을 강제 종료했습니다. 세 번 모두 대기 워커가 자동으로 이어받았고, 판정 1,024건과 파일 9개를 대조했습니다. 마지막 Kafka lag는 0이었습니다.
+
+[실측 JSON](rebuild/docs/evidence/worker-recovery.json) · [설계와 한계](rebuild/docs/adr/0002-worker.md) · [Docker 재현 절차](rebuild/tests/integration/README.md) · [직접 작업 접수하기](rebuild/tests/integration/LIVE.md)
+
 ## 기술을 이해하고 다시 구성하는 길잡이
 
 [기술 문서](https://devdooly.github.io/devdooly-platform-lab/handbook/)는 장·절 목차를 따라 전체 흐름, 각 기술의 역할과 적용 예, 바꿀 코드·설정과 검증 순서를 읽는 안내서입니다.

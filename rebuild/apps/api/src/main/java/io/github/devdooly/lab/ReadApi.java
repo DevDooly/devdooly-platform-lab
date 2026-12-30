@@ -20,9 +20,14 @@ class ReadApi {
     private final String mode;
     private final String revision;
     private final Instant started;
+    private final WorkQueue queue;
+    private final boolean workerMode;
 
-    ReadApi(RunLedger ledger, Clock clock, JdbcTemplate db, @Value("${lab.mode}") String mode,
+    ReadApi(RunLedger ledger, Clock clock, JdbcTemplate db, WorkQueue queue,
+            @Value("${lab.role:batch}") String role, @Value("${lab.mode}") String mode,
             @Value("${lab.source-commit}") String revision) {
+        this.queue = queue;
+        this.workerMode = role.equals("api");
         this.ledger = ledger;
         this.clock = clock;
         this.db = db;
@@ -78,6 +83,11 @@ class ReadApi {
         return run(ledger.get(Scenario.byId(id).id()), true);
     }
 
+    @GetMapping("/worker/observation")
+    ResponseEntity<WorkQueue.View> worker() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(queue.observation(workerMode));
+    }
+
     @GetMapping("/jobs/observation")
     ResponseEntity<?> observation() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of(
@@ -123,7 +133,7 @@ class ReadApi {
         return Map.of("code", "RUN_NOT_FOUND", "message", "요청한 실행 결과가 없습니다.", "observedAt", clock.instant());
     }
 
-    @ExceptionHandler({DataAccessException.class, IllegalStateException.class})
+    @ExceptionHandler({DataAccessException.class, IllegalStateException.class, org.springframework.transaction.TransactionException.class})
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     Map<String, Object> unavailable() {
         return Map.of("code", "OBSERVATION_UNAVAILABLE", "observedAt", clock.instant());

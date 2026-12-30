@@ -6,9 +6,25 @@
 
 ![로컬 실험실에서 기준 센서 12건을 조회한 화면](docs/lab.png)
 
-## 실행
+## 두 워커로 장애 복구 확인하기
 
-JDK 21과 Node.js 24를 준비하고 저장소 루트에서 실행한다. 첫 빌드는 npm과 Maven 의존성을 받는다.
+[공개 실험 기록](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [실측 JSON](docs/evidence/worker-recovery.json) · [설계 근거](docs/adr/0002-worker.md)
+
+Kafka 파티션과 동시 처리 슬롯이 하나여서 한 워커가 처리하고 다른 한 대가 대기한다. DB 커밋 직전·직후와 결과 파일 저장 직후에 처리 JVM을 강제 종료했다. 미리 띄운 대기 워커가 세 번 모두 작업을 이어받았다. 판정 1,024건과 객체 9개를 대조했고 Kafka에 남은 메시지는 0건이었다.
+
+`rebuild/`에서 아래 명령을 실행한다. [전용 Docker 이미지와 필수 도구](tests/integration/README.md)를 먼저 준비한다.
+
+```sh
+node lab.mjs build
+node tests/integration/recovery.mjs
+node tests/integration/live.mjs
+```
+
+마지막 명령은 API와 두 워커를 계속 실행한다. 출력된 주소에서 **플랫폼**을 열고 터미널에서 `submit 43`, `handoff`, `status`를 실행해 추가 접수와 세대 변경을 확인한다. `exit`로 시연을 종료하면 임시 데이터를 포함한 전용 환경이 정리된다. [시연 안내](tests/integration/LIVE.md)
+
+## 기본 실행
+
+JDK 21과 Node.js 24를 준비하고 이 문서가 있는 디렉터리에서 실행한다. 첫 빌드는 npm과 Maven 의존성을 받는다.
 
 ```sh
 node lab.mjs
@@ -41,4 +57,4 @@ node lab.mjs
 
 [기존 프로젝트](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)의 개념과 합성 시나리오를 바탕으로 앱을 새로 구현했다. 기존 Maven Wrapper와 웹 의존성 기준, 비교 시험용 합성 JSON 두 개를 유지했다. 기본 실행은 시작 시 세 작업을 한 번 처리한 뒤 조회만 허용한다. 실험용 DB와 파일은 실행 디렉터리의 `.local/`에 보관한다.
 
-이 브랜치의 배포 대상은 로컬이다. 원본의 미니 PC, 상시 worker, 관측 게시, Jenkins·Argo CD와 Spark·Iceberg·Trino 실험의 과거 근거는 [원본 분석](docs/ORIGINAL.md)에서 추적한다. 회사 데이터나 내부 처리 코드를 사용하지 않는다.
+API와 상시 워커는 로컬에서 실행한다. GitHub Pages는 합성 데이터와 검증 당시의 기록만 보여 준다. 기존 미니 PC 배포, 관측 게시, Jenkins·Argo CD와 Spark·Iceberg·Trino 실험의 과거 근거는 [원본 분석](docs/ORIGINAL.md)에서 추적한다. 회사 데이터나 내부 처리 코드를 사용하지 않는다.

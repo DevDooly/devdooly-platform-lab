@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
 @Service
+@org.springframework.context.annotation.Lazy
 class Pipeline {
     interface Dispatch {
         void deliver(Map<String, String> pending, BiConsumer<String, String> process);
@@ -22,14 +23,19 @@ class Pipeline {
 
     private final RunLedger ledger;
     private final VerifiedStore store;
-    private final JsonMapper json = JsonMapper.builder().build();
+    private static final JsonMapper json = JsonMapper.builder().build();
 
     Pipeline(RunLedger ledger, VerifiedStore store) {
         this.ledger = ledger;
         this.store = store;
     }
 
-    private static String hash(byte[] document) {
+    static byte[] raw(Scenario sample) {
+        return sample.readings().stream().map(json::writeValueAsString)
+            .collect(Collectors.joining("\n", "", "\n")).getBytes(StandardCharsets.UTF_8);
+    }
+
+    static String digest(byte[] document) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(document));
         } catch (NoSuchAlgorithmException impossible) {
@@ -42,9 +48,8 @@ class Pipeline {
         var pending = new LinkedHashMap<String, String>();
         var sources = new LinkedHashMap<String, String>();
         for (var sample : Scenario.ALL) {
-            var bytes = sample.readings().stream().map(json::writeValueAsString)
-                .collect(Collectors.joining("\n", "", "\n")).getBytes(StandardCharsets.UTF_8);
-            var digest = hash(bytes);
+            var bytes = raw(sample);
+            var digest = digest(bytes);
             var job = ledger.queue(sample.id(), digest);
             store.ensure(sample.id() + "/raw.ndjson", bytes);
             sources.put(sample.id(), digest);
@@ -59,10 +64,21 @@ class Pipeline {
         });
 
         // Restart also reconciles the gap between an acknowledged delivery and export.
-        for (var sample : Scenario.ALL) verifyExport(sample);
+        for (var sample : Scenario.ALL) {
+            var proof = verifyExport(sample, () -> {});
+            ledger.exported(sample.id(), proof.result(), proof.failures());
+        }
     }
 
-    private void verifyExport(Scenario sample) {
+    void verifyInput(Scenario sample) {
+        byte[] bytes = raw(sample);
+        ledger.get(sample.id()).check(digest(bytes));
+        store.ensure(sample.id() + "/raw.ndjson", bytes);
+    }
+
+    record Proof(String result, String failures) {}
+
+    Proof verifyExport(Scenario sample, Runnable afterFirst) {
         var id = sample.id();
         var job = ledger.get(id);
         if (job.completedAt() == null) {
@@ -71,13 +87,14 @@ class Pipeline {
         var rows = ledger.checkedOutcomes(sample);
         byte[] result = json.writeValueAsBytes(rows);
         byte[] failures = json.writeValueAsBytes(rows.stream().filter(Pipeline::failed).toList());
-        if (job.exportedAt() != null && (!hash(result).equals(job.resultHash()) ||
-                !hash(failures).equals(job.failuresHash()))) {
+        if (job.exportedAt() != null && (!digest(result).equals(job.resultHash()) ||
+                !digest(failures).equals(job.failuresHash()))) {
             throw new IllegalStateException("Persisted results changed");
         }
         store.ensure(id + "/result.json", result);
+        afterFirst.run();
         store.ensure(id + "/failures.json", failures);
-        ledger.exported(id, hash(result), hash(failures));
+        return new Proof(digest(result), digest(failures));
     }
 
     private static boolean failed(Outcome row) { return "FAILED".equals(row.status()); }
