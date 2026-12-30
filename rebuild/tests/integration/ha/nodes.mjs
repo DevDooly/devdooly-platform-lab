@@ -99,8 +99,11 @@ function observer(dir, cluster) {
       command,
       cluster,
     ];
-    const { stdout } = await run('java', args, options).catch((error) => {
-      const reason = /LAB_HA_ERROR ([a-zA-Z0-9.$]+)/.exec(error.stderr)?.[1] ?? 'probe unavailable';
+    const opts = command === 'init' ? { ...options, timeout: 75000 } : options;
+    const { stdout } = await run('java', args, opts).catch((error) => {
+      const reason =
+        /LAB_HA_ERROR ([a-zA-Z0-9.$]+)/.exec(error.stderr)?.[1] ??
+        (error.killed ? 'probe timed out' : 'probe unavailable');
       throw new Error(command + ': ' + reason);
     });
     const line = stdout.split(/\r?\n/).find((s) => s.startsWith('LAB_HA '));
@@ -269,6 +272,18 @@ export function replicatedClient(dir, cluster, until) {
   const { compile, probe } = observer(dir, cluster);
   async function prepare() {
     await compile();
+    // A TCP readiness check can succeed before an elected controller has registered all brokers.
+    await until(
+      'Three brokers registered with the expected KRaft quorum',
+      async () => {
+        const view = await probe('ready');
+        assert.equal(view.cluster, cluster);
+        assert.deepEqual(view.brokers, brokers);
+        assert.deepEqual(view.voters, controllers);
+        return controllers.includes(view.controller);
+      },
+      100,
+    );
     const result = await probe('init');
     assert.equal(result.cluster, cluster);
     assert.deepEqual(result.brokers, brokers);

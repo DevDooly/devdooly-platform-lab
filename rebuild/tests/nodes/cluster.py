@@ -10,6 +10,7 @@ import time
 
 from machine import Lab, NODES, VERSION, check, ip, name, runner, wait_for
 from kafka_lab import node_test, resources
+from verify import validate
 
 
 def elapsed(start):
@@ -25,8 +26,9 @@ def etcd(lab, i, *args):
     result = lab.ssh(i, 'sudo', '-n', '/usr/local/bin/etcdctl',
                      '--endpoints=https://127.0.0.1:2379',
                      '--cacert=' + certs + 'server-ca.crt', '--cert=' + certs + 'client.crt',
-                     '--key=' + certs + 'client.key', '--command-timeout=8s', '-w', 'json', *args)
-    return json.loads(result)
+                     '--key=' + certs + 'client.key', '--command-timeout=8s', '-w',
+                     'simple' if args[0] == 'move-leader' else 'json', *args)
+    return result if args[0] == 'move-leader' else json.loads(result)
 
 
 def status(lab, i):
@@ -163,6 +165,57 @@ def control_test(lab, nodes, first):
             'cut': 'KVM guest SIGKILL', **proof, **recovery}
 
 
+def align_etcd(lab, target, known):
+    # Transfer only in a healthy cluster. During the loss there is no manual election.
+    before = quorum(lab, NODES, known)
+    if before['leader'] != target:
+        etcd(lab, before['leader'], 'move-leader', format(known[target], 'x'))
+
+    def transferred():
+        now = quorum(lab, NODES, known)
+        return now if now['leader'] == target else None
+
+    return wait_for('preflight leadership transfer', transferred, 60)
+
+
+def incident(lab, workload, channel, target, known):
+    marker = 'lab-interrupted-' + str(target)
+    before = inspect_nodes(lab, 1)
+    workload.verify()
+    align_etcd(lab, target, known)
+    channel.reply('prepare', target)
+    channel.expect('cut', [target])
+    initial = quorum(lab, NODES, known)
+    check(initial['leader'] == target, 'Selected node must be etcd leader')
+    started = time.monotonic()
+    lab.kill(target)
+    workload.disconnect(target)
+    # Work starts as soon as this guest has exited. Observe Kubernetes independently.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task = pool.submit(interrupted, lab, target, initial, marker, started)
+        channel.reply('cut', target)
+        channel.expect('confirm', [target])
+        evidence, expected = task.result()
+    workload.verify(online(target))
+    down(lab, target)
+    channel.reply('confirm', target)
+    channel.expect('restart', [target])
+    down(lab, target)
+    held = elapsed(started)
+    recovery = rejoin(lab, target, before, initial, marker, evidence, expected)
+    wait_for('same six ready pods and storage identities', lambda: workload.verify(), 240)
+    workload.connect(target)
+    channel.reply('restart', target, {
+        'node': {'cut': 'KVM guest SIGKILL', 'leaderBefore': initial['leader'],
+                 'offThroughBothJobsMs': held, 'samePodClaims': True, 'sameDirectories': True,
+                 **evidence, **recovery}
+    })
+    channel.expect('complete', [target])
+    workload.verify()
+    quorum(lab, NODES, known)
+    channel.reply('complete', target)
+
+
 def diagnose(lab):
     try:
         for pod in resources(lab, 1, 'pods').values():
@@ -209,18 +262,21 @@ def main():
     try:
         nodes, first = boot_cluster(lab)
         reports = {'quorum': control_test(lab, nodes, first)}
-        reports['placement'] = node_test(lab)
+        reports.update(node_test(lab, incident, first['ids']))
     except Exception:
         diagnose(lab)
         raise
     finally:
         lab.close()
+    stamp = datetime.now(timezone.utc).isoformat()
+    for report in reports.values():
+        report.update(commit=source, recordedAt=stamp)
+    validate(reports)
     dest = runner() / 'verified-nodes'
     dest.mkdir()
     for label, report in reports.items():
-        report.update(commit=source, recordedAt=datetime.now(timezone.utc).isoformat())
         (dest / (label + '.json')).write_text(json.dumps(report, indent=2) + '\n')
-        print(json.dumps(report))
+        print('Verified', report['kind'], 'on', source)
 
 
 if __name__ == '__main__':

@@ -419,19 +419,19 @@ export const expected = {
   'synthetic-v2-seed-42': [1000, 500, 300, 200, 0],
 };
 
-export async function records(api, total = 3) {
+export async function records(api, total = 3, plan = Object.keys(expected)) {
   const jobs = await api('/api/jobs/observation');
   const runs = await api('/api/demo/runs');
   const outcomes = {};
   assert.equal(jobs.mode, 'integration');
   for (const list of [jobs.items, runs.items]) {
-    assert.deepEqual(list.map((row) => row.id).sort(), Object.keys(expected).slice(0, total).sort());
+    assert.deepEqual(list.map((row) => row.id).sort(), plan.slice(0, total).sort());
   }
   for (const run of runs.items) {
     assert.equal(run.status, 'COMPLETED');
     assert.deepEqual(
       [run.inputCount, run.successCount, run.failureCount, run.duplicateCount, run.pendingCount],
-      expected[run.id],
+      expected[run.id.split('-job-')[0]],
     );
     const job = jobs.items.find((item) => item.id === run.id);
     assert.ok(job.completedAt && job.exportedAt);

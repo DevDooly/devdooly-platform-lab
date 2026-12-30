@@ -19,7 +19,9 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 **[K3s 서버 한 대를 통째로 종료했습니다](rebuild/tests/nodes/)**. 세 노드 중 etcd 리더였던 1번 VM을 끄자 3번이 리더가 됐습니다. 남은 두 API에서 새 기록을 쓰고 읽었고, 같은 디스크로 다시 부팅한 1번에서도 확인했습니다. [실측](rebuild/docs/evidence/k3s-node-quorum.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52762194290)
 
-[Kafka 분산 배치](rebuild/docs/adr/0005-kafka-k3s.md)는 각 노드에 브로커 한 개와 KRaft 컨트롤러 한 개를 둡니다. 파드 여섯 개의 노드와 저장 볼륨을 대조하고, 실제 워커로 메시지와 저장 결과를 확인합니다. [검증 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-nodes.yml)
+[Kafka 분산 배치](rebuild/docs/adr/0005-kafka-k3s.md)에서 노드마다 브로커 하나와 KRaft 컨트롤러 하나를 확인했습니다. 여섯 파드와 여섯 볼륨을 대조했고, 워커가 판정한 **1,024건 · 파일 9개 · 소비 지연 0**을 확인했습니다. [배치 실측](rebuild/docs/evidence/k3s-node-placement.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52763648672)
+
+**[Kafka 동작 중 VM 종료 시험](rebuild/tests/nodes/README.md)**은 세 VM을 한 번에 한 대씩 끕니다. 중단 직후와 Kubernetes가 단절을 확인한 뒤에 각각 새 작업을 보냅니다. 복귀한 디스크의 복제가 끝나면 그 브로커를 리더로 지정해 이전 로그를 읽고 새 작업을 처리합니다. [검증 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-nodes.yml)
 
 **[브로커 2대가 멈추면](rebuild/docs/evidence/kafka-ha-durability.json)** 동기화된 복제본이 한 개만 남습니다. Kafka가 쓰기를 거부했고 워커는 새 판정 없이 원본을 보존했습니다. 한 대만 다시 켜자 보류된 1,000건을 재접수 없이 처리했습니다. 별도 KRaft 리더 중단 구간에서도 두 컨트롤러가 메타데이터를 기록했고 복귀한 컨트롤러가 이를 따라잡았습니다.
 

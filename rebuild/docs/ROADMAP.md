@@ -36,8 +36,8 @@
 ## 추가 검증 · K3s 노드 단위 장애
 
 - [x] [K3s 서버 3대에서 내장 etcd 리더 VM 강제 종료, 남은 API 두 곳에서 쓰기·읽기와 같은 노드의 복귀](evidence/k3s-node-quorum.json)
-- [ ] [노드별 브로커와 컨트롤러 배치, 워커가 기록한 결과와 기준 비교](../tests/nodes/README.md)
-- [ ] Kafka 동작 중 VM 전체를 중단하고 남은 노드에서 처리한 작업과 복귀한 복제본을 확인한다.
+- [x] [노드별 브로커와 컨트롤러 배치, 워커가 기록한 결과와 기준 비교](evidence/k3s-node-placement.json)
+- [ ] [Kafka 동작 중 세 VM을 한 대씩 중단하고 남은 노드에서 처리한 작업과 복귀한 복제본을 확인한다.](../tests/nodes/README.md)
 
 ## 단계별 판단 기준
 
