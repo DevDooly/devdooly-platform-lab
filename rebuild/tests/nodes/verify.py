@@ -1,10 +1,12 @@
 """Cross-check a single run offline. Never accept totals without the observed intermediate states."""
+import argparse
 from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
 import re
 import sys
+
 from machine import NODES, check
 
 ALL = list(NODES)
@@ -141,7 +143,44 @@ def load(directory):
             for key in ('quorum', 'placement', 'outage')}
 
 
-if __name__ == '__main__':
-    reports = load(Path(sys.argv[1]))
+def summary(reports):
+    """Only publish checks from the three serialized reports, never guest logs."""
     validate(reports)
-    print(reports['outage']['commit'], '3 node losses, 12 commits, 4096 outcomes, 36 verified objects')
+    result = reports['outage']
+    lines = [
+        '## K3s 서버 한 대씩 강제 종료 · Kafka 복구 확인',
+        '',
+        f"검증 커밋 `{result['commit']}` · Linux 게스트 3대 · 브로커 3대 · 전용 컨트롤러 3대",
+        '',
+        '| 대상 | KRaft 리더 | etcd 리더 | 첫 작업 | 단절 확인 | 복제 복구 | 중단 중 커밋 → 복귀 후 쓰기 |',
+        '| --- | --- | --- | ---: | ---: | ---: | ---: |',
+    ]
+    for c in result['cycles']:
+        node, before, down = c['node'], c['before'], c['whileDown']
+        position = down['position']['committed']
+        new = c['newWrite']['position']['committed']
+        lines.append(
+            f"| VM {c['target']} | {before['controller']} → {down['controller']} | "
+            f"{node['leaderBefore']} → {node['leaderDuring']} | {c['firstJobMs'] / 1000:.3f}초 | "
+            f"{node['notReadyObservedMs'] / 1000:.3f}초 | {c['restoredMs'] / 1000:.3f}초 | "
+            f"{position} → {new} |")
+    lines += [
+        '',
+        f"두 토픽의 ISR 3 → 2 → 3 · 로그 {result['records']}건 · 판정 {result['events']:,}건 · "
+        f"파일 {result['verifiedObjects']}개 · 최종 미처리 0건",
+        '',
+        '첫 작업은 종료 확인 후 접수부터 저장·커밋까지, 단절 확인은 종료 시작부터 Kubernetes의 Unknown 관측까지다. '
+        '복제 복구는 재부팅 요청부터 두 ISR과 컨트롤러의 복귀 확인까지다. 서비스 중단 시간과 구분한다.',
+        '',
+        '한 호스트의 VM을 한 대씩 종료했다. 워커·DB·객체 저장소는 VM 밖에서 계속 실행했다.',
+    ]
+    return '\n'.join(lines)
+
+
+if __name__ == '__main__':
+    if not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding='utf-8')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    args = parser.parse_args()
+    print(summary(load(args.directory)))

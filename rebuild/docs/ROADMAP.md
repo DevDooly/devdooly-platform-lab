@@ -37,7 +37,8 @@
 
 - [x] [K3s 서버 3대에서 내장 etcd 리더 VM 강제 종료, 남은 API 두 곳에서 쓰기·읽기와 같은 노드의 복귀](evidence/k3s-node-quorum.json)
 - [x] [노드별 브로커와 컨트롤러 배치, 워커가 기록한 결과와 기준 비교](evidence/k3s-node-placement.json)
-- [ ] [Kafka 동작 중 세 VM을 한 대씩 중단하고 남은 노드에서 처리한 작업과 복귀한 복제본을 확인한다.](../tests/nodes/README.md)
+- [x] [Kafka 가동 중 세 VM을 한 대씩 중단하고 살아남은 노드에서 처리한 작업과 복귀한 디스크의 읽기·쓰기 확인](evidence/k3s-nodes/outage.json)
+- [x] [첫 작업, 단절 관측과 복귀 시각을 구분한 공개 실험](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)과 [원본 검증](../tests/nodes/README.md)
 
 ## 단계별 판단 기준
 
