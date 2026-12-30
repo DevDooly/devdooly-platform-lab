@@ -21,6 +21,7 @@ node tests/integration/restart.mjs
 node tests/integration/recovery.mjs
 node tests/integration/restore.mjs
 node tests/integration/kafka-recovery.mjs
+node tests/integration/combined.mjs
 ```
 
 기본 JAR은 `apps/api/target/lab.jar`다. 테스트는 JAR을 임시 디렉터리로 복사한다. DB 암호와 Garage 키는 매번 새로 발급하고 출력하지 않는다. 기존 서비스에 영향을 주지 않도록 `127.0.0.1`의 13306·13900·19092 중 사용 중인 포트가 있으면 중단한다. API 포트는 비어 있는 번호를 자동으로 고른다.
@@ -57,9 +58,13 @@ API는 조회를 담당하고, 별도 `submit` 프로세스가 고정된 합성 
 
 [Kafka 복구 시험](KAFKA.md)은 SIGKILL로 브로커를 멈춘 상태에서 새 작업을 접수하고, 미처리 레코드가 남은 별도 시점에 데이터 저장소 세 개를 함께 교체한다. [실측 JSON](../../docs/evidence/kafka-recovery.json)에서 브로커 재기동과 전체 환경 복원을 구분한다.
 
+## 브로커와 처리 워커를 함께 종료하기
+
+[복합 장애 실험](COMBINED.md)은 DB 커밋 뒤 브로커와 처리 워커를 연달아 강제 종료한다. 브로커가 멈춘 상태에서 대기 워커가 잠금을 인계받고 슬롯을 유지하는지 확인한다. 브로커를 켠 뒤 같은 워커가 추가 발행 없이 소비 위치만 전진시키고 저장을 마치는지 확인한다.
+
 ## GitHub Actions에서 다시 확인하기
 
-[Verify local lab](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/verify-rebuild.yml)에서 **Run workflow**를 선택한다. 동일 저장소의 재구현 PR과 수동 실행에서는 조립한 JAR로 브라우저 검사 후 Docker 시험 네 개를 차례로 실행한다. 작업이 모두 성공하면 해당 실행의 커밋, JAR 지문과 복구·복원 JSON을 아티팩트로 14일간 보관한다. 백업 원문이나 자격증명은 게시하지 않는다.
+[Verify local lab](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/verify-rebuild.yml)에서 **Run workflow**를 선택한다. 동일 저장소의 재구현 PR과 수동 실행에서는 조립한 JAR로 브라우저 검사 후 Docker 시험 다섯 개를 차례로 실행한다. 작업이 모두 성공하면 해당 실행의 커밋, JAR 지문과 복구·복원 JSON을 아티팩트로 14일간 보관한다. 백업 원문이나 자격증명은 게시하지 않는다.
 
 ## 정리와 범위
 

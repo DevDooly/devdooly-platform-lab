@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import combined from '../../../docs/evidence/combined-recovery.json';
 import report from '../../../docs/evidence/kafka-recovery.json';
 import './drills.css';
 
@@ -114,6 +115,47 @@ export default function Broker() {
         <a href={repo + '/docs/evidence/kafka-recovery.json'}>실측 JSON</a>
         <a href={repo + '/tests/integration/kafka-recovery.mjs'}>검증 코드</a>
       </p>
+      <details className="broker-handoff">
+        <summary>Kafka와 처리 워커가 함께 멈추면 어떻게 될까요?</summary>
+        <p>
+          세 번째 작업의 DB 커밋 직후 브로커를 강제 종료하고, 처리 중인 JVM도 종료했습니다. 미리 띄워 둔 대기
+          워커가 DB 잠금을 얻었을 때 Kafka는 여전히 꺼져 있었습니다.
+        </p>
+        <dl className="drill-facts">
+          <div>
+            <dt>워커 세대</dt>
+            <dd>
+              {combined.originalGeneration} → {combined.finalGeneration}
+            </dd>
+          </div>
+          <div>
+            <dt>대기 워커 인계</dt>
+            <dd>{combined.promotedAfterMs.toLocaleString('ko-KR')}ms</dd>
+          </div>
+          <div>
+            <dt>Kafka 중단 중</dt>
+            <dd>{combined.whileOffline.state}</dd>
+          </div>
+          <div>
+            <dt>재기동 후 완료까지</dt>
+            <dd>{seconds(combined.restartToReadyMs)}</dd>
+          </div>
+        </dl>
+        <p>
+          워커는 한 작업의 처리 권한을 유지하고 브로커를 기다렸습니다. 재기동 후 같은 워커가 기존 메시지를
+          읽었습니다. 커밋 위치만 {combined.before.committed}에서 {combined.after.committed}으로 전진했고 로그
+          끝은 {combined.after.end}에 머물렀습니다.
+        </p>
+        <p>
+          브로커 종료 요청부터 복구 확인까지 {seconds(combined.crashToReadyMs)} 걸렸습니다. 판정{' '}
+          {combined.events.toLocaleString('ko-KR')}건과 처리 시각이 같았고 기존 객체{' '}
+          {combined.preservedObjects}개를 유지하고 누락된 두 개를 채웠습니다.
+        </p>
+        <p className="drill-links">
+          <a href={repo + '/tests/integration/COMBINED.md'}>두 장애 함께 재현하기</a>
+          <a href={repo + '/docs/evidence/combined-recovery.json'}>인계 실측 JSON</a>
+        </p>
+      </details>
     </section>
   );
 }

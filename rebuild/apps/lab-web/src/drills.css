@@ -119,3 +119,22 @@
     flex-wrap: wrap;
   }
 }
+
+.broker-handoff {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.broker-handoff summary {
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #123c37;
+}
+.broker-handoff summary::marker {
+  color: var(--green);
+}
+.broker-handoff summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

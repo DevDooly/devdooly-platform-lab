@@ -17,6 +17,7 @@
 - [x] [완료 작업의 DB와 객체 백업·복원](evidence/batch-restore.json) 후 시각, 판정, 파일 지문 대조
 - [x] [실제 Jenkins 검증과 K3s·Argo CD 롤백](DELIVERY.md) 후 소스·이미지·JAR·저장 결과 대조
 - [x] [Kafka 브로커 중단 시 재시도, 로그와 소비 위치를 포함한 별도 환경 복원](../tests/integration/KAFKA.md)
+- [x] [브로커와 처리 JVM이 함께 멈출 때 대기 워커 인계와 미완료 한 건 처리](../tests/integration/COMBINED.md)
 - [x] [독립 Spark SQL 대조, Iceberg 병합·만료와 Trino 시점별 조회](../tests/lakehouse/README.md)
 - [x] [공개 실습과 기술별 재현 절차](START_HERE.md), [고정 입력의 Java 비교와 JMH 측정](../benchmarks/README.md)
 

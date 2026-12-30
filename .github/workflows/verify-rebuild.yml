@@ -61,6 +61,7 @@ jobs:
           node tests/integration/recovery.mjs > "$RUNNER_TEMP/lab-evidence/recovery.json"
           node tests/integration/restore.mjs > "$RUNNER_TEMP/lab-evidence/restore.json"
           node tests/integration/kafka-recovery.mjs > "$RUNNER_TEMP/lab-evidence/kafka-recovery.json"
+          node tests/integration/combined.mjs > "$RUNNER_TEMP/lab-evidence/combined.json"
           for report in "$RUNNER_TEMP"/lab-evidence/*.json; do
             jq -e --arg jar "$(cut -d ' ' -f1 "$RUNNER_TEMP/lab-evidence/jar.sha256")" '.jarSha256 == $jar' "$report"
           done
@@ -75,5 +76,6 @@ jobs:
             ${{ runner.temp }}/lab-evidence/recovery.json
             ${{ runner.temp }}/lab-evidence/restore.json
             ${{ runner.temp }}/lab-evidence/kafka-recovery.json
+            ${{ runner.temp }}/lab-evidence/combined.json
           retention-days: 14
           if-no-files-found: error

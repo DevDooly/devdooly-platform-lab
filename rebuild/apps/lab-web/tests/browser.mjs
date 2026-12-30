@@ -107,6 +107,10 @@ try {
     assert.equal(await page.locator('.lake-version b').innerText(), index ? 'Trino 1,024행' : 'Trino 12행');
   }
   await tab('기술 노트');
+  assert.equal(
+    await page.getByRole('link', { name: '실측 화면 보기' }).getAttribute('href'),
+    'https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform',
+  );
   await page.locator('.guide fieldset label').last().click();
   assert.ok(await page.getByRole('radio').last().isChecked());
   for (const width of [390, 320, 768, 1440]) {

@@ -1,0 +1,41 @@
+{
+  "kind": "combined-recovery",
+  "schemaVersion": 1,
+  "jarSha256": "b9f8a4c4d55c4b56f589e54d8b154c2521582a0a35267bfb954b1da6fbd9652e",
+  "barrier": "AFTER_DB_COMMIT",
+  "before": {
+    "committed": 2,
+    "end": 3,
+    "lag": 1
+  },
+  "brokerForcedExit": true,
+  "activeForcedExit": true,
+  "standbyReadyBeforeSubmit": true,
+  "originalGeneration": 2,
+  "promotedAfterMs": 621,
+  "whileOffline": {
+    "generation": 3,
+    "state": "RETRYING",
+    "stage": "DISPATCH",
+    "lag": null,
+    "slot": "ACTIVE",
+    "dispatch": "PENDING",
+    "exportStatus": "PENDING"
+  },
+  "sameStandbyThroughRecovery": true,
+  "finalGeneration": 3,
+  "after": {
+    "committed": 3,
+    "end": 3,
+    "lag": 0
+  },
+  "restartToReadyMs": 14111,
+  "crashToReadyMs": 27424,
+  "sameLogEnd": true,
+  "sameCompletionTimestamps": true,
+  "sameOutcomes": true,
+  "events": 1024,
+  "preservedObjects": 7,
+  "verifiedObjects": 9,
+  "recordedAt": "2026-12-30T10:24:16.237Z"
+}

@@ -1,3 +1,4 @@
+import combined from '../../../docs/evidence/combined-recovery.json' with { type: 'json' };
 import linux from '../../../docs/evidence/intervals-linux.json' with { type: 'json' };
 import windows from '../../../docs/evidence/intervals-windows.json' with { type: 'json' };
 import lake from '../../../docs/evidence/lakehouse.json' with { type: 'json' };
@@ -131,4 +132,35 @@ test('JMH 비교에 입력·환경·독립 JVM 세 개의 반복 측정값이 �
       }
     }
   }
+});
+
+test('브로커가 멈춘 동안 대기 워커가 인계하고 기존 한 건만 커밋한다', () => {
+  assert.equal(combined.kind, 'combined-recovery');
+  assert.equal(combined.barrier, 'AFTER_DB_COMMIT');
+  assert.ok(combined.brokerForcedExit && combined.activeForcedExit && combined.standbyReadyBeforeSubmit);
+  assert.ok(
+    combined.sameStandbyThroughRecovery &&
+      combined.sameLogEnd &&
+      combined.sameCompletionTimestamps &&
+      combined.sameOutcomes,
+  );
+  assert.equal(combined.whileOffline.generation, combined.originalGeneration + 1);
+  assert.equal(combined.finalGeneration, combined.whileOffline.generation);
+  assert.deepEqual(combined.whileOffline, {
+    generation: 3,
+    state: 'RETRYING',
+    stage: 'DISPATCH',
+    lag: null,
+    slot: 'ACTIVE',
+    dispatch: 'PENDING',
+    exportStatus: 'PENDING',
+  });
+  assert.deepEqual(combined.before, { committed: 2, end: 3, lag: 1 });
+  assert.deepEqual(combined.after, { committed: 3, end: 3, lag: 0 });
+  assert.ok(
+    combined.promotedAfterMs >= 0 &&
+      combined.restartToReadyMs > 0 &&
+      combined.promotedAfterMs + combined.restartToReadyMs <= combined.crashToReadyMs,
+  );
+  assert.deepEqual([combined.events, combined.preservedObjects, combined.verifiedObjects], [1024, 7, 9]);
 });

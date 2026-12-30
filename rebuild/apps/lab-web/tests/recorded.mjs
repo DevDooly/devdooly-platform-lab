@@ -46,6 +46,12 @@ try {
     const labels = await page.locator('#broker-detail').innerText();
     for (const v of parts) assert.ok(labels.includes(v), labels);
   }
+  const handoff = page.locator('.broker-handoff');
+  await handoff.locator('summary').click();
+  const detail = await handoff.innerText();
+  assert.ok(detail.includes('RETRYING') && detail.includes('2 → 3') && detail.includes('1,024건'));
+  await handoff.locator('summary').click();
+  console.log('Verified combined outage and handoff.');
   console.log('Verified Kafka retry, consumption offsets and preserved objects.');
   await page.getByRole('link', { name: '분석', exact: true }).click();
   await page.locator('nav a[aria-current=page]').filter({ hasText: '분석' }).waitFor();
@@ -61,6 +67,7 @@ try {
   console.log('Verified historical reads, compaction and expiration on 11 viewport widths.');
   const jtab = page.getByRole('link', { name: '기술 노트', exact: true });
   await jtab.click();
+  assert.equal(await page.getByRole('link', { name: '실측 화면 보기' }).getAttribute('href'), '#platform');
   const questions = page.locator('.practice-topics button');
   const options = page.locator('.practice-choices button');
   for (const [i, answer] of [1, 0, 0, 1].entries()) {
