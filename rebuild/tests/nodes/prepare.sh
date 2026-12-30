@@ -7,7 +7,7 @@ set -Eeuo pipefail
 df -h "$RUNNER_TEMP"
 free -h
 sudo apt-get -qq -o Acquire::Retries=3 update
-sudo env DEBIAN_FRONTEND=noninteractive apt-get -qq -o Acquire::Retries=3 install --no-install-recommends -y qemu-system-x86 qemu-utils cloud-image-utils genisoimage
+sudo env DEBIAN_FRONTEND=noninteractive apt-get -qq -o Acquire::Retries=3 install --no-install-recommends -y qemu-system-x86 qemu-utils cloud-image-utils genisoimage acl
 qemu-system-x86_64 --version | head -1
 umask 077
 mkdir "$RUNNER_TEMP/node-images"

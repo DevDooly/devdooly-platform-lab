@@ -3,7 +3,6 @@ import ipaddress
 import json
 import os
 from pathlib import Path
-import pwd
 import secrets
 import shlex
 import signal
@@ -131,10 +130,17 @@ class Lab:
     def boot(self, i):
         d = self.root / name(i)
         check(not (d / 'pid').exists(), 'Already running')
-        # Use the device group only for these unprivileged QEMU processes.
-        owner = pwd.getpwuid(os.getuid()).pw_name
-        sp.run(['sudo', '-n', '-u', owner, '-g', '#' + str(os.stat('/dev/kvm').st_gid),
-                '--', *self.command(i)], check=True, timeout=30)
+        # Run QEMU as the normal runner. If needed grant only that user KVM access
+        # for this open, and put the device ACL back immediately after launch.
+        previous = None
+        if not os.access('/dev/kvm', os.R_OK | os.W_OK):
+            previous = run('getfacl', '-cpn', '/dev/kvm')
+            run('sudo', 'setfacl', '-m', f'u:{os.getuid()}:rw', '/dev/kvm')
+        try:
+            sp.run(self.command(i), check=True, timeout=30)
+        finally:
+            if previous is not None:
+                run('sudo', 'setfacl', '--set-file=-', '/dev/kvm', data=(previous + '\n').encode())
         self.verify_pid(i)
         print(name(i), 'KVM guest started', flush=True)
 
