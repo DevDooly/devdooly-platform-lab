@@ -1,6 +1,9 @@
 import { useId, useState } from 'react';
 import { notes, original, stops } from './evidence.ts';
+import Practice from './Practice.tsx';
+import Measurements from './Measurements.tsx';
 import './guide.css';
+import './practice.css';
 
 const experiments = {
   'kafka-redelivery': 'Kafka 재전달 실험',
@@ -53,6 +56,8 @@ function Recovery() {
 export default function Guide() {
   return (
     <div className="guide">
+      <Practice />
+      <Measurements />
       <section className="guide-panel">
         <h3>합성 센서 입력에서 화면까지</h3>
         <ol>
@@ -70,16 +75,16 @@ export default function Guide() {
           </li>
         </ol>
         <p>
-          이번 구현은 Flyway로 DB 구조를 관리합니다. 별도 통합 모드에서는 MariaDB·Kafka·Garage S3를 연결해 한
-          회차를 실행합니다.
+          Flyway가 스키마를 관리합니다. 통합 모드에서는 MariaDB·Kafka·Garage S3를 연결하고, 상시 워커가 작업을
+          이어받는 실험도 할 수 있습니다.
         </p>
       </section>
       <div className="guide-origin">
         <div>
           <h3>원본 프로젝트의 검증 기록</h3>
           <p>
-            아래 사례는 당시 환경에서 확인한 결과입니다. 이번 구현의 배포 상태와 성능은 별도 검증이
-            필요합니다.
+            아래는 원본에서 확인한 결과입니다. 새 구현의 배포와 복구는 플랫폼 화면, 판정과 파일 병합은 분석
+            화면에서 확인할 수 있습니다.
           </p>
         </div>
         <a href={original + 'README.md'}>원본 c754035 ↗</a>

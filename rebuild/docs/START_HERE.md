@@ -2,7 +2,7 @@
 
 ## 1. 실패 원인 추적
 
-[실행 방법](../README.md#실행)에 따라 기동한 후 **실험실 → 기준 데이터**를 연다. 화면 상단의 곡선은 표지 그림이다. 측정값 그래프에는 성공 7건만 표시하며 분포와 표는 입력 12건 전체를 기준으로 한다.
+[실행 방법](../README.md#기본-실행)에 따라 기동한 후 **실험실 → 기준 데이터**를 연다. 화면 상단의 곡선은 표지 그림이다. 측정값 그래프에는 성공 7건만 표시하며 분포와 표는 입력 12건 전체를 기준으로 한다.
 
 1. 분포의 **실패**를 누른다. 표에서 5번은 시각 문자열을 읽을 수 없고, 6번은 센서 A의 마지막 성공 시각보다 30초 이르다. 7번의 측정값 120은 허용 범위 0~100을 벗어난다.
 2. **전체**로 바꾼 뒤 `evt-003`을 검색한다. 3번과 4번의 ID가 같지만 입력 순번은 유지된다. 4번의 중복 판정이 이후 성공 시각을 바꾸지 않는다.
@@ -54,6 +54,22 @@ Get-FileHash -Algorithm SHA256 -Path .local/objects/synthetic-v1-seed-42/*
 3. `exit`로 종료하고 `node tests/integration/recovery.mjs`를 실행하면 세 가지 실제 강제 종료와 자동 인계를 검증한다.
 
 [실측치](evidence/worker-recovery.json) · [워커 동작 원리](adr/0002-worker.md) · [공개 실험 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+
+## 6. K3s 배포와 롤백 구분하기
+
+[공개 플랫폼](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **준비 검사 실패**와 **기준 A 복귀**를 번갈아 누른다. Git 동기화 상태가 같아도 앱 상태와 엔드포인트 수는 다르다. 두 버전의 이미지 지문을 대조하고, 요청 실패를 감지한 순간과 롤백을 요청한 순간이 어떻게 다른지 [실제 실행](DELIVERY.md)에서 찾는다.
+
+## 7. 소비 위치 복원하기
+
+같은 화면의 **Kafka 중단과 소비 위치 복원**에서 브로커 중단과 재처리 완료를 비교한다. 미관측과 0의 차이를 확인한다. [격리 재현 절차](../tests/integration/KAFKA.md)를 따라 `node tests/integration/kafka-recovery.mjs`를 실행한다. 최종 3/3을 보기 전에 `beforeStop`과 `beforeWorker`가 모두 2/3인지 확인한다.
+
+## 8. SQL과 저장 파일 확인하기
+
+[분석](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis)에서 첫 12행, 파일 병합 전후와 스냅샷 만료 후를 비교한다. [Spark SQL](../tests/lakehouse/classify.sql)의 두 창 함수가 각각 어떤 행을 세고 어떤 시각을 보존하는지 확인한다. [재현 절차](../tests/lakehouse/README.md)를 실행하면 실제 Trino가 읽은 네 결과를 대조한다.
+
+## 9. 구간 계산 직접 예측하기
+
+[기술 노트](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide)에서 네 질문을 풀고 **구간 수 64개**를 선택한다. 16묶음을 이어 붙이면 144ms와 최대 2건, 같은 시각에 놓으면 9ms와 최대 32건이 예상된다. 독립 기대값을 먼저 맞춘 뒤 [JMH 측정 절차](../benchmarks/README.md)에서 정렬 비용과 입력 분포가 결과에 어떤 영향을 주는지 살핀다.
 
 ## 개발 중 빠른 확인
 

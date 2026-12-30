@@ -2,7 +2,7 @@
 
 **같은 데이터가 두 번 도착하면 무엇을 보존해야 할까?** 한 작업 안에서 센서가 같은 이벤트 ID를 보내면 중복으로 집계한다. Kafka가 이미 처리한 작업을 다시 보내면 최초 판정 결과와 처리 시각을 보존한다. 이 차이를 Java 코드와 실제 저장 결과로 확인하는 개인 개발 포트폴리오다.
 
-[원본 분석](docs/ORIGINAL.md) · [직접 따라 하기](docs/START_HERE.md) · [설계 결정](docs/adr/0001-rebuild.md) · [검증 결과](docs/VALIDATION.md) · [다음 단계](docs/ROADMAP.md)
+[원본 분석](docs/ORIGINAL.md) · [직접 따라 하기](docs/START_HERE.md) · [설계 결정](docs/adr/0001-rebuild.md) · [검증 결과](docs/VALIDATION.md) · [로드맵과 구현 범위](docs/ROADMAP.md)
 
 ![로컬 실험실에서 기준 센서 12건을 조회한 화면](docs/lab.png)
 
@@ -40,6 +40,10 @@ node tests/integration/live.mjs
 
 [분석 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis)에서 파일 병합 전후와 과거 시점의 조회 결과를 비교한다. [로컬 재현 절차](tests/lakehouse/README.md)는 Java와 Spark의 1,024행을 대조하고, 별도 Iceberg 저장소에 쓴 결과를 Trino로 검증한다.
 
+## 기술별 실습과 측정 결과 보기
+
+[기술 노트](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide)에서 장애 시점별로 확인할 항목을 고른다. 같은 화면의 [독립 Java 실습](benchmarks/README.md)에서는 구간 수와 배치를 바꿔 두 알고리즘의 실제 JMH 측정값을 비교한다.
+
 ## 기본 실행
 
 JDK 21과 Node.js 24를 준비하고 이 문서가 있는 디렉터리에서 실행한다. 첫 빌드는 npm과 Maven 의존성을 받는다.
@@ -68,8 +72,9 @@ node lab.mjs
 | --- | --- |
 | 실험실 | 성공 측정값 그래프, 전체 판정 분포, 센서와 사유별 검색, 판정 설명, JSON·CSV 저장 |
 | 실행 비교 | 실행·센서·입력 순번별 차이, 전체 실행 보고서 저장, 기존 이벤트 JSON v1·v2의 파일 탐색 및 비교 |
-| 플랫폼 | DB 처리와 파일 확인 시각, 원본·결과·실패 파일 지문, 읽기 전용 API 원문 |
-| 기술 노트 | 재전달과 저장 장애 시점별 복구 과정, 원본의 CI/CD·데이터 처리·JMH 실험 근거 |
+| 플랫폼 | 공개본의 K3s·Kafka 복구 기록, 워커 인계와 처리 시각, 결과 파일 지문 및 API 원문 |
+| 분석 | 독립 Spark 판정, Iceberg 병합과 스냅샷 만료, Trino 시점별 조회 기록 |
+| 기술 노트 | 네 가지 판단 연습, Java 구간 계산 JMH 측정, 원본의 별도 실험 기록 |
 
 ## 범위
 

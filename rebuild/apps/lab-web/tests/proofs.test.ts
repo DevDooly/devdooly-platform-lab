@@ -1,3 +1,4 @@
+import windows from '../../../docs/evidence/intervals-windows.json' with { type: 'json' };
 import lake from '../../../docs/evidence/lakehouse.json' with { type: 'json' };
 import broker from '../../../docs/evidence/kafka-recovery.json' with { type: 'json' };
 import { test } from 'node:test';
@@ -90,4 +91,41 @@ test('독립 판정과 Iceberg 파일 병합 전후·만료 후 조회 결과가
   });
   for (const digest of [lake.sourceSha256, lake.outcomesSha256, lake.jarSha256])
     assert.match(digest, /^[0-9a-f]{64}$/);
+});
+
+test('JMH 비교에 입력·환경·독립 JVM 세 개의 반복 측정값이 모두 있다', () => {
+  for (const report of [windows]) {
+    assert.equal(report.kind, 'interval-jmh');
+    assert.match(report.jarSha256, /^[a-f0-9]{64}$/);
+    assert.match(report.sourceSha256, /^[a-f0-9]{64}$/);
+    assert.equal(report.sourceSha256, windows.sourceSha256);
+    assert.ok(
+      report.environment.os && report.environment.cpu && report.environment.jdkVersion.startsWith('21.'),
+    );
+    assert.equal(report.settings.forks, 3);
+    assert.equal(report.settings.threads, 1);
+    assert.equal(report.settings.warmupIterations, 4);
+    assert.equal(report.settings.measurementIterations, 5);
+    assert.equal(report.unit, 'us/op');
+    assert.equal(report.results.length, 12);
+    for (const size of [64, 512, 4096]) {
+      for (const shape of ['spread', 'stacked']) {
+        for (const algo of ['scan', 'sweep']) {
+          const record = report.results.find(
+            (r) => r.size === size && r.shape === shape && r.algorithm === algo,
+          );
+          assert.ok(record);
+          assert.ok(record.error >= 0 && Number.isFinite(record.error));
+          assert.deepEqual(
+            record.samples.map((f) => f.length),
+            [5, 5, 5],
+          );
+          const samples = record.samples.flat();
+          assert.ok(samples.every((x) => x > 0 && Number.isFinite(x)));
+          const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
+          assert.ok(Math.abs(mean - record.mean) / mean < 1e-9);
+        }
+      }
+    }
+  }
 });

@@ -1,0 +1,126 @@
+.practice-topics,
+.practice-choices,
+.measure-controls,
+.measure-controls > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.practice-topics,
+.practice-choices,
+.measure-controls {
+  margin: 16px 0;
+}
+.practice button,
+.measure button {
+  background: #f1f5f5;
+  border: 1px solid #e0e6e6;
+  border-radius: 8px;
+  padding: 9px 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  font-size: 14px;
+  text-align: left;
+}
+.practice button:hover,
+.measure button:hover {
+  border-color: var(--green);
+}
+.practice button[aria-pressed='true'],
+.measure button[aria-pressed='true'] {
+  background: #086955;
+  color: white;
+  border-color: #086955;
+}
+.practice-choices > button {
+  flex: 1 1 260px;
+  padding: 14px;
+}
+#practice-feedback:not(:empty) {
+  margin: 16px 0;
+  background: #f2f8f6;
+  border-left: 3px solid var(--green);
+  padding: 10px 16px;
+}
+.measure-controls {
+  gap: 10px 24px;
+}
+.interval-figure {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) 3fr;
+  gap: 16px 36px;
+  align-items: center;
+  margin: 20px 0;
+}
+.ticks {
+  display: grid;
+  gap: 4px;
+  background: repeating-linear-gradient(90deg, #e1e9eb 0 1px, transparent 1px calc(100% / 12));
+  border-right: 1px solid #e1e9eb;
+}
+.ticks div {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+}
+.ticks i {
+  width: 100%;
+  background: var(--green);
+  height: 12px;
+  border-radius: 3px;
+}
+.ticks div:nth-child(even) i {
+  background: #4574a3;
+}
+.ticks .scale {
+  display: flex;
+  justify-content: space-between;
+  color: #53676e;
+  font-size: 12px;
+  background: white;
+}
+.measure-result dl > div {
+  padding: 14px 16px;
+  background: #f4f7f7;
+  border-radius: 10px;
+}
+.measure-result dd {
+  font-weight: 700;
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.measure-result dd span {
+  font-size: 16px;
+  color: #53676e;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.measure-result small {
+  display: block;
+  color: #53676e;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.measure .guide-result {
+  margin-top: 16px;
+}
+@media (max-width: 700px) {
+  .interval-figure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .practice button,
+  .measure button {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .measure-result dd {
+    font-size: 21px;
+  }
+  .measure-result dd span {
+    font-size: 14px;
+  }
+  .measure-result dl {
+    gap: 8px;
+    margin: 14px 0;
+  }
+}

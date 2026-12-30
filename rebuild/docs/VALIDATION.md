@@ -1,14 +1,20 @@
-# 로컬 검증 기록
+# 재구현 검증 기록
 
 2026-12-30 KST · Windows · OpenJDK 21.0.9 · Maven Wrapper 3.10.0 · Node 24.13.0 · Docker Desktop Linux 엔진 29.8.2
 
 [원본 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)과 별도 브랜치에서 새 구현을 검증했다. 원본의 과거 운영 성공 기록은 아래 결과에 포함하지 않았다.
 
+## 공개 실습과 Java 측정
+
+[구간 계산 실습](../benchmarks/README.md) · [Windows 측정 180개](evidence/intervals-windows.json) · [기술 노트](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide)
+
+두 구현을 고정 입력의 식과 3,000개 독립 격자 사례로 대조했다. 조합별 3개 JVM에서 준비 4회와 측정 5회를 실행했다. 구간 4,096개를 이어 붙이면 경계마다 전체 검사하는 방식이 평균 18,188.23µs, 정렬 후 순회하는 방식이 167.63µs였다. 같은 묶음을 포개면 각각 68.05µs와 26.77µs였다. 하나의 합성 입력 분포에서 얻은 차이를 워커 처리량에 적용할 수 없다.
+
 ## Spark·Iceberg·Trino
 
-[측정 JSON](evidence/lakehouse.json) · [로컬 절차](../tests/lakehouse/README.md) · [분석 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis)
+[Ubuntu 대조 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52728178668) · [측정 JSON](evidence/lakehouse.json) · [로컬 절차](../tests/lakehouse/README.md) · [분석 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis)
 
-합성 원본만 받은 Spark 4.1.4가 Java와 같은 판정 1,024건을 만들었다. 기준 입력의 성공·실패·중복은 7·3·2다. Iceberg 1.12.0에서 6행짜리 파일 두 개만 합쳤다. Trino 484에서 과거 12행, 병합 전과 후의 1,024행, 이전 스냅샷 만료 후 1,024행을 순번별로 비교했다. 공유 데이터 파일 두 개가 모두 남았고 병합 이전에만 필요했던 파일 두 개는 삭제됐다.
+합성 원본만 받은 Spark 4.1.4가 Java와 같은 판정 1,024건을 만들었다. 기준 입력의 성공·실패·중복은 7·3·2다. Iceberg 1.12.0에서 6행짜리 파일 두 개만 합쳤다. Trino 484에서 과거 12행, 병합 전과 후의 1,024행, 이전 스냅샷 만료 후 1,024행을 순번별로 비교했다. 공유 데이터 파일 두 개가 모두 남았고 병합 이전에만 필요했던 파일 두 개는 삭제됐다. Windows에서 실행한 보고서와 Ubuntu 러너의 원본 및 전체 판정 지문을 각각 대조해 일치를 확인했다.
 
 ## K3s·Argo CD 배포와 Git 복귀
 
@@ -18,11 +24,11 @@
 
 ## 브로커 중단과 정지 백업 복원
 
-[절차와 측정 기준](../tests/integration/KAFKA.md) · [실제 수치](evidence/kafka-recovery.json)
+[Ubuntu 대조 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52726079869) · [절차와 측정 기준](../tests/integration/KAFKA.md) · [실제 수치](evidence/kafka-recovery.json)
 
 - Kafka를 강제 종료한 뒤 새 작업의 상태는 `RETRYING / DISPATCH`, 남은 양은 미관측이었다. 재기동 요청 후 같은 워커가 처리와 저장을 끝내고 새 lag 0을 확인하는 데 13.531초 걸렸다.
 - DB 커밋 후 Kafka 처리 위치를 남기기 직전의 상태를 백업했다. 원본 볼륨을 삭제한 뒤 새 환경에 복원했다. 앱이 없는 상태에서 확인한 커밋 위치와 끝은 2/3이었다. 워커 시작 후 4.634초 만에 3/3이 됐다. 이전 처리 시각, 판정 1,024건과 기존 객체 7개의 바이트가 같았고 객체 두 개가 추가됐다.
-- 로컬 Docker에서 한 번씩 측정한 값이다. 정지 백업과 새 환경 준비에 걸린 시간은 제외했다. 단일 노드 실험이며 복제본 전환은 다루지 않는다. 이번 변경에서 Java 테스트 47개를 통과했다.
+- 위 수치는 [공개한 로컬 표본](evidence/kafka-recovery.json)의 값이다. 같은 시험을 웹 화면이 포함된 JAR과 Ubuntu에서도 반복했다. 두 실행에서도 워커 시작 직전 2/3과 처리 후 3/3을 확인했다. 정지 백업과 새 환경 준비에 걸린 시간은 제외했다. 단일 노드 실험이며 복제본 전환은 다루지 않는다. 이번 변경에서 Java 테스트 47개를 통과했다.
 
 ## 상시 워커와 대기 워커의 자동 인계
 
@@ -71,9 +77,13 @@ cd ../..
 node tests/integration/restart.mjs
 node tests/integration/recovery.mjs
 node tests/integration/restore.mjs
+node tests/integration/kafka-recovery.mjs
+python3 -B tests/lakehouse/run.py
 ```
 
 원본 대조는 로컬 Git 객체에 `c754035`가 있어야 한다. 지정된 원본 Java 파일 세 개를 읽고 임시 폴더에 새 판정기와 함께 컴파일한다. 현재 브랜치의 앱 빌드에는 원본 코드가 들어가지 않는다. Docker 통합은 [고정 이미지 세 개](../tests/integration/README.md)를 먼저 준비해야 한다.
+
+[저장한 공개 화면 검증](../apps/lab-web/tests/recorded.mjs)은 `apps/lab-web`에서 `LAB_PAGES=1`로 빌드하고 `node tests/recorded.mjs`로 실행한다. 네트워크 요청은 빌드 결과로만 응답하고 외부 요청과 API 호출을 거부한다.
 
 ## 실패 주입과 검증 한계
 
