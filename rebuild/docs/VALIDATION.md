@@ -4,6 +4,12 @@
 
 [원본 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)과 별도 브랜치에서 새 구현을 검증했다. 원본의 과거 운영 성공 기록은 아래 결과에 포함하지 않았다.
 
+## Spark·Iceberg·Trino
+
+[측정 JSON](evidence/lakehouse.json) · [로컬 절차](../tests/lakehouse/README.md) · [분석 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis)
+
+합성 원본만 받은 Spark 4.1.4가 Java와 같은 판정 1,024건을 만들었다. 기준 입력의 성공·실패·중복은 7·3·2다. Iceberg 1.12.0에서 6행짜리 파일 두 개만 합쳤다. Trino 484에서 과거 12행, 병합 전과 후의 1,024행, 이전 스냅샷 만료 후 1,024행을 순번별로 비교했다. 공유 데이터 파일 두 개가 모두 남았고 병합 이전에만 필요했던 파일 두 개는 삭제됐다.
+
 ## K3s·Argo CD 배포와 Git 복귀
 
 [절차와 실제 실행](DELIVERY.md) · [배포와 복귀 보고서](evidence/k3s-rollback.json)

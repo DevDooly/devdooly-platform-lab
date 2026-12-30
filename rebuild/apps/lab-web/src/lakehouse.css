@@ -1,0 +1,65 @@
+.lake .drill-facts dd {
+  font-size: 21px;
+  color: #0b554b;
+}
+.lake-files {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.lake-files > div {
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px;
+  background: #f4f6f8;
+  border-radius: 10px;
+  border-left: 4px solid #657e92;
+}
+.lake-files .baseline {
+  background: #eff8f5;
+  border-color: var(--green);
+}
+.lake-files strong {
+  font-size: 19px;
+}
+.lake-files span {
+  font-size: 13px;
+  color: #43535c;
+}
+.lake-version {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.lake-version code {
+  font-size: 13px;
+}
+.lake-version b {
+  color: var(--green);
+  margin-left: auto;
+}
+@media (max-width: 880px) {
+  .lake-files {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .lake-files {
+    gap: 6px;
+  }
+  .lake-files > div {
+    padding: 10px 12px;
+  }
+  .lake-version {
+    gap: 4px 8px;
+  }
+  .lake-version b {
+    margin-left: 0;
+  }
+  .lake .drill-facts dd {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,43 @@
+name: Compare Spark, Iceberg and Trino
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/rebuild-lakehouse.yml'
+      - 'rebuild/tests/lakehouse/**'
+      - 'rebuild/tests/scenarios/**'
+      - 'rebuild/apps/api/src/main/java/io/github/devdooly/lab/sensor/**'
+permissions:
+  contents: read
+jobs:
+  lakehouse:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    defaults:
+      run:
+        working-directory: rebuild
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: rebuild
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+      - name: Build the Java reference and the public client
+        run: node lab.mjs build
+      - name: Compare independent Spark SQL, snapshot reads and expiration
+        run: |
+          python3 -B tests/lakehouse/run.py > "$RUNNER_TEMP/lakehouse.json"
+          jq -e --arg jar "$(sha256sum apps/api/target/lab.jar | cut -d ' ' -f1)" '.jarSha256 == $jar and .rowsCompared.trinoAfterExpiration == 1024' "$RUNNER_TEMP/lakehouse.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lakehouse-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lakehouse.json
+          if-no-files-found: error
+          retention-days: 14

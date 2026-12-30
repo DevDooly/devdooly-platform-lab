@@ -1,3 +1,4 @@
+import lake from '../../../docs/evidence/lakehouse.json' with { type: 'json' };
 import broker from '../../../docs/evidence/kafka-recovery.json' with { type: 'json' };
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,4 +69,25 @@ test('Kafka 미관측 상태를 구분하고 새 브로커에 남은 한 건의 
   assert.deepEqual(restore.beforeWorker, restore.beforeStop);
   assert.deepEqual(restore.afterWorker, { committed: 3, end: 3, lag: 0 });
   assert.deepEqual([restore.events, restore.preservedObjects, restore.verifiedObjects], [1024, 7, 9]);
+});
+
+test('독립 판정과 Iceberg 파일 병합 전후·만료 후 조회 결과가 일치한다', () => {
+  assert.equal(lake.kind, 'lakehouse');
+  assert.deepEqual(lake.baseline, { SUCCESS: 7, FAILED: 3, DUPLICATE: 2 });
+  assert.deepEqual(lake.compaction, { before: [6, 6, 12, 1000], after: [12, 12, 1000] });
+  assert.equal(lake.history.length, 5);
+  assert.equal(new Set(lake.history).size, 5);
+  lake.history.forEach((id) => assert.match(id, /^[0-9]+$/));
+  assert.deepEqual(lake.expiration, { removed: 2, shared: 2, live: 3, remaining: lake.history.slice(-1) });
+  const total = Object.values(lake.runs).reduce((a, b) => a + b);
+  assert.equal(total, 1024);
+  assert.deepEqual(lake.rowsCompared, {
+    spark: total,
+    trinoBaseline: 12,
+    trinoBefore: total,
+    trinoAfter: total,
+    trinoAfterExpiration: total,
+  });
+  for (const digest of [lake.sourceSha256, lake.outcomesSha256, lake.jarSha256])
+    assert.match(digest, /^[0-9a-f]{64}$/);
 });

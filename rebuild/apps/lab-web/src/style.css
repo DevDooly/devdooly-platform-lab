@@ -380,16 +380,20 @@ footer a {
 .journal dd {
   margin: 0;
 }
-@media (max-width: 940px) {
+@media (min-width: 721px) and (max-width: 1040px) {
   .bar {
-    gap: 25px;
+    gap: 18px;
   }
+  nav {
+    gap: 16px;
+  }
+}
+@media (max-width: 1040px) {
   .brand span {
     display: none;
   }
-  nav {
-    gap: 22px;
-  }
+}
+@media (max-width: 940px) {
   .signal {
     width: 61%;
     mask-image: linear-gradient(to right, transparent, #000 55%);
@@ -421,6 +425,7 @@ footer a {
   }
   nav {
     order: 1;
+    gap: 6px;
     width: 100%;
     height: 50px;
     justify-content: space-between;

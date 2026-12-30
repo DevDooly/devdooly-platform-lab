@@ -26,6 +26,12 @@ Kafka를 강제 종료하자 워커는 새 작업의 전달을 재시도했습�
 
 [브로커 복구 절차](rebuild/tests/integration/KAFKA.md) · [실측 JSON](rebuild/docs/evidence/kafka-recovery.json) · [완료 작업만 DB와 객체로 복원하는 실험](rebuild/tests/integration/RESTORE.md) · [완료 작업 복원 결과](rebuild/docs/evidence/batch-restore.json)
 
+### [Spark와 Java가 같은 판정을 내렸을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis)
+
+Spark SQL은 합성 원본만 읽어 Java와 같은 1,024개 판정을 만들었습니다. Trino로 기준 입력 12건의 과거 시점과 Iceberg 파일 병합 전후를 조회했습니다. 이전 스냅샷을 만료시킨 뒤에도 공유 파일 2개와 전체 행이 보존됐습니다.
+
+[판정 SQL](rebuild/tests/lakehouse/classify.sql) · [재현 절차](rebuild/tests/lakehouse/README.md) · [실측 JSON](rebuild/docs/evidence/lakehouse.json)
+
 ## 기술을 이해하고 다시 구성하는 길잡이
 
 [기술 문서](https://devdooly.github.io/devdooly-platform-lab/handbook/)는 장·절 목차를 따라 전체 흐름, 각 기술의 역할과 적용 예, 바꿀 코드·설정과 검증 순서를 읽는 안내서입니다.

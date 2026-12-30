@@ -1,0 +1,55 @@
+{
+  "kind": "lakehouse",
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-30T10:03:09+00:00",
+  "jarSha256": "321687b3bd9edc45e0c835b93d6c63799e753352570b3dc522860cb567f8bbb3",
+  "sourceSha256": "55f5befa15f7fb6cdb0d6d9967a9afd52e2f117c8edefffd860160a197e13d85",
+  "outcomesSha256": "3aace5e330b882b41397163733063c3c415e46abccdcecc4e135c563b4312f00",
+  "spark": "4.1.4",
+  "trino": "484",
+  "runs": {
+    "synthetic-v1-seed-42": 12,
+    "synthetic-v1-seed-43": 12,
+    "synthetic-v2-seed-42": 1000
+  },
+  "baseline": {
+    "SUCCESS": 7,
+    "DUPLICATE": 2,
+    "FAILED": 3
+  },
+  "compaction": {
+    "before": [
+      6,
+      6,
+      12,
+      1000
+    ],
+    "after": [
+      12,
+      12,
+      1000
+    ]
+  },
+  "history": [
+    "2311192445719093945",
+    "3590085233487918802",
+    "4594049396735115503",
+    "7331929176622827921",
+    "2909182576206589171"
+  ],
+  "expiration": {
+    "removed": 2,
+    "shared": 2,
+    "live": 3,
+    "remaining": [
+      "2909182576206589171"
+    ]
+  },
+  "rowsCompared": {
+    "spark": 1024,
+    "trinoBaseline": 12,
+    "trinoBefore": 1024,
+    "trinoAfter": 1024,
+    "trinoAfterExpiration": 1024
+  }
+}

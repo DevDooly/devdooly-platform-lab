@@ -8,12 +8,14 @@ import Events from './Events.tsx';
 import Platform, { stamp } from './Platform.tsx';
 import Compare from './compare/Compare.tsx';
 import Guide from './guide/Guide.tsx';
+import Lakehouse from './Lakehouse.tsx';
 
 const repo = 'https://github.com/DevDooly/devdooly-platform-lab';
 const pages: Record<string, string> = {
   lab: '실험실',
   compare: '실행 비교',
   platform: '플랫폼',
+  analysis: '분석',
   guide: '기술 노트',
 };
 
@@ -209,8 +211,11 @@ export default function App() {
           />
         )}
         {page === 'platform' && <Platform snapshot={snapshot} />}
+        {page === 'analysis' && <Lakehouse />}
         {page === 'guide' && <Guide />}
-        {!snapshot && busy && page !== 'guide' && <p role="status">실행 결과를 읽고 있습니다.</p>}
+        {!snapshot && busy && page !== 'guide' && page !== 'analysis' && (
+          <p role="status">실행 결과를 읽고 있습니다.</p>
+        )}
       </main>
       <footer className="shell">
         <span>

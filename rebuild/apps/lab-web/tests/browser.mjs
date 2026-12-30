@@ -100,12 +100,18 @@ try {
   await tab('플랫폼');
   await page.locator('details summary').first().click();
   await page.getByText('raw.ndjson', { exact: true }).first().waitFor();
+  await tab('분석');
+  for (const [index, count] of [2, 4, 3, 3].entries()) {
+    await page.locator('[aria-controls="lake-detail"]').nth(index).click();
+    assert.equal(await page.locator('.lake-files > div').count(), count);
+    assert.equal(await page.locator('.lake-version b').innerText(), index ? 'Trino 1,024행' : 'Trino 12행');
+  }
   await tab('기술 노트');
   await page.locator('.guide fieldset label').last().click();
   assert.ok(await page.getByRole('radio').last().isChecked());
   for (const width of [390, 320, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const name of ['실험실', '실행 비교', '플랫폼', '기술 노트']) {
+    for (const name of ['실험실', '실행 비교', '플랫폼', '분석', '기술 노트']) {
       await tab(name);
       await page.locator('nav a[aria-current=page]').filter({ hasText: name }).waitFor();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
