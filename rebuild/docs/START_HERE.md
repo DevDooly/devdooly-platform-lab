@@ -63,6 +63,10 @@ Get-FileHash -Algorithm SHA256 -Path .local/objects/synthetic-v1-seed-42/*
 
 ## 7. 리더 전환과 소비 위치 복원 구분하기
 
+[플랫폼](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **K3s 노드가 한 대 멈추면**에서 1차에서 2번 VM을 선택한다. **종료 전**의 작업·소비 위치·KRaft·etcd 리더를 찾고 **단절 확인**에서 어느 노드가 이어받았는지 읽는다. **재합류**를 눌러 두 ISR이 3으로 돌아와도 커밋 위치는 그대로인지 확인한다. **다시 쓰기**에서는 복귀한 브로커가 리더가 되고 커밋이 한 칸 전진해야 한다. 같은 단계에서 다른 VM을 선택해 결과를 비교할 수 있다.
+
+[측정 조건과 원본 검사](../tests/nodes/README.md)에서 첫 작업 완료와 노드 단절 감지의 차이를 살핀다. 여기서는 동일 호스트의 KVM 게스트를 한 대씩 종료했다. 아래는 같은 Docker 엔진에서 Kafka 프로세스를 개별 중단하는 실험이다.
+
 [플랫폼](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **Kafka 장애와 복제 복구**에서 작업 리더와 소비 위치 리더를 번갈아 선택한다. 장애 중에도 커밋이 늘어나는지 확인한다. [실험 절차](../tests/integration/ha/README.md)에서 자동 선출과 복제 완료 후의 선호 리더 지정이 어떻게 다른지 확인한다.
 
 **두 대 중단**을 선택하고 쓰기가 차단된 상태와 한 대가 돌아온 뒤의 커밋을 비교한다. [판정 기준](../tests/integration/ha/README.md)에 따라 콘솔에서 `node tests/integration/ha/durability.mjs`를 실행한다. KRaft 리더와 토픽 리더가 담당하는 일을 구분한다.

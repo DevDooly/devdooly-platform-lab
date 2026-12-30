@@ -72,3 +72,16 @@ python3 -B tests/nodes/verify.py /path/to/unpacked-report
 [최초 세 노드 시험](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52765158135)에서는 3번과 1번의 전체 복구를 마친 뒤 마지막 2번 VM을 중단했다. 첫 작업의 커밋과 내용 대조는 완료했으나 메타데이터 기록 직전에 관리 클라이언트의 단발 조회가 `DisconnectException`으로 끊겼다. 이 실행은 실패로 남겨 뒀다.
 
 기준 위치도 다른 상태 조회와 같은 제한 시간 안에 생존 브로커, 두 ISR, 기존 토픽과 커밋 위치를 모두 대조한 뒤 채택한다. 조회 실패 때문에 업무를 다시 접수하거나 VM을 먼저 켜지 않는다. [회귀 검사](drill.test.mjs)에서는 첫 조회가 끊기고 다음 조회에서 잘못된 소비 위치가 돌아와도 검증을 건너뛰지 않는지 확인한다.
+
+### 저장한 실제 실행
+
+워크플로의 요약 표는 파일로 저장한 세 보고서를 다시 읽어 검증한 뒤에만 작성한다. 실행마다 리더와 시간은 달라질 수 있다. 아래 보관본의 커밋은 화면의 원본과 일치한다.
+
+[GitHub Actions 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52768339075) · [소스 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/9771a723a1c51f481a210660c8040e8ccd9a9b60/rebuild) · [관측 시간과 결과](../../docs/VALIDATION.md) · [세 보고서](../../docs/evidence/k3s-nodes/)
+
+```sh
+python3 -B tests/nodes/verify.py docs/evidence/k3s-nodes
+python3 -B -m unittest discover -s tests/nodes -v
+```
+
+[검증기](verify.py)는 세 보고서의 커밋, 시각과 JAR을 대조하고 [기존 공개 입력](../../apps/lab-web/scripts/recording.json)의 파일 지문에서 각 단계의 로그를 독립적으로 계산한다. [오류 검증](test_evidence.py)에서는 동일 실행의 사본에만 잘못된 값 하나씩을 넣는다. 같은 대상을 두 번 끄거나, 복귀한 투표자가 중단 중 메타데이터를 따라잡지 못하거나, 저장 결과가 달라지면 거절해야 한다.

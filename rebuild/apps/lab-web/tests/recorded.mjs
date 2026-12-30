@@ -1,3 +1,4 @@
+import nodeEvidence from '../../../docs/evidence/k3s-nodes/outage.json' with { type: 'json' };
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -30,6 +31,84 @@ try {
     assert.ok(link.startsWith(base + 'snapshots/'));
     JSON.parse(await readFile(resolve(dist, link.slice(base.length)), 'utf8'));
   }
+  const nodes = page.locator('.node-drill');
+  const rounds = nodes.getByRole('group', { name: '종료한 가상 머신' }).getByRole('button');
+  const phases = nodes.getByRole('group', { name: '노드 장애 단계' }).getByRole('button');
+  assert.equal(await rounds.count(), 3);
+  assert.equal(await phases.count(), 5);
+  assert.equal(await phases.nth(2).getAttribute('aria-pressed'), 'true');
+  assert.equal(await nodes.locator('a[href$="/k3s-nodes/outage.json"]').count(), 1);
+  await nodes.locator('summary').click();
+  for (const [index, cycle] of nodeEvidence.cycles.entries()) {
+    await rounds.nth(index).click();
+    assert.equal(await rounds.nth(index).getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(
+      await nodes.locator('.node-time dd').allInnerTexts(),
+      [cycle.firstJobMs, cycle.node.notReadyObservedMs, cycle.restoredMs].map(
+        (n) => (n / 1000).toFixed(3) + '초',
+      ),
+    );
+    for (const [i, key] of ['before', 'immediate', 'whileDown', 'recovered', 'newWrite'].entries()) {
+      await phases.nth(i).click();
+      const observed = cycle[key];
+      const off = nodes.locator('[data-off=true]');
+      const lost = i === 1 || i === 2;
+      assert.equal(await phases.nth(i).getAttribute('aria-pressed'), 'true');
+      assert.equal(await off.count(), lost ? 1 : 0);
+      if (lost) assert.equal(await off.getAttribute('data-node'), String(cycle.target));
+      assert.equal(await nodes.locator('.vm').count(), 3);
+      const leader = nodes.locator('[data-leader=true]');
+      assert.ok((await leader.innerText()).includes('KRaft ' + observed.controller));
+      assert.deepEqual(
+        await nodes.locator('.node-leaders strong').allInnerTexts(),
+        [
+          observed.data.leader,
+          observed.offsets.leader,
+          observed.controller,
+          [cycle.node.leaderBefore, null, cycle.node.leaderDuring, cycle.node.leaderAfter, null][i],
+        ]
+          .filter((id) => id !== null)
+          .map((id) => id + '번'),
+      );
+      const position = observed.position;
+      assert.deepEqual(await nodes.locator('.drill-facts dd').allInnerTexts(), [
+        observed.data.isr.length + ' / 3',
+        observed.offsets.isr.length + ' / 3',
+        position.committed + ' / ' + position.end,
+        '0건',
+      ]);
+      const proof = [
+        cycle.beforeProof,
+        cycle.firstProof,
+        cycle.outageProof,
+        cycle.recoveredProof,
+        cycle.newWriteProof,
+      ][i];
+      assert.equal(
+        await nodes.locator('.node-progress strong').innerText(),
+        '판정 ' + proof.events.toLocaleString('ko-KR') + '건 · 파일 ' + proof.verifiedObjects + '개',
+      );
+    }
+  }
+  for (const width of [320, 360, 390, 520, 620, 621, 768, 860, 861, 1440]) {
+    await page.setViewportSize({ width, height: 930 });
+    for (const stage of [0, 2, 4]) {
+      await phases.nth(stage).click();
+      assert.ok(
+        await nodes.evaluate(
+          (el) =>
+            [
+              el,
+              ...el.querySelectorAll('button, .vm, .vm-roles, .node-leaders, .node-time, .node-progress'),
+            ].every((item) => item.scrollWidth <= item.clientWidth + 1) &&
+            document.documentElement.scrollWidth <= innerWidth,
+        ),
+        'Node drill overflow at ' + width,
+      );
+    }
+  }
+  await nodes.locator('summary').click();
+  console.log('Verified all 15 VM states, leadership, timings and results on the recorded Pages build.');
   const cluster = page.locator('.kafka-ha');
   await cluster.getByRole('heading', { name: 'Kafka 장애와 복제 복구' }).waitFor();
   const modes = cluster.getByRole('group', { name: '장애 대상' }).getByRole('button');

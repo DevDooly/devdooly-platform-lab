@@ -1,0 +1,29 @@
+{
+  "kind": "k3s-vm-quorum",
+  "schemaVersion": 1,
+  "servers": 3,
+  "voters": 3,
+  "independentKernels": 3,
+  "k3s": "v1.37.4+k3s1",
+  "target": 1,
+  "leaderBefore": 1,
+  "cut": "KVM guest SIGKILL",
+  "notReadyObservedMs": 70986,
+  "leaderDuring": 3,
+  "survivors": [
+    2,
+    3
+  ],
+  "crossApiWriteRead": true,
+  "unreachable": true,
+  "appliedDuring": 1099,
+  "rejoinedMs": 32421,
+  "leaderAfter": 3,
+  "returnedApplied": 1297,
+  "sameNodeIds": true,
+  "rebootedOnlyTarget": true,
+  "sameEtcdIds": true,
+  "markerPreserved": true,
+  "commit": "9771a723a1c51f481a210660c8040e8ccd9a9b60",
+  "recordedAt": "2026-12-30T14:35:29.404635+00:00"
+}

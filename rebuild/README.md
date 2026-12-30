@@ -10,6 +10,19 @@
 
 [배포 실험](docs/DELIVERY.md)에서 Jenkins의 지문 검사, Argo CD 자동 동기화, 준비 실패와 Git 복귀를 확인한다. [실제 보고서](docs/evidence/k3s-rollback.json)의 `releases`에서 기준 이미지 A의 지문을 찾고 `stages`의 처음과 마지막 Pod가 사용한 지문과 비교한다. GitHub Pages [플랫폼 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)에서 네 단계를 선택해 당시 상태를 볼 수 있다.
 
+## K3s 노드 전체가 멈췄을 때 확인하기
+
+[공개 실험](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [구성 결정](docs/adr/0005-kafka-k3s.md) · [실행 순서](tests/nodes/README.md) · [세 노드의 실측](docs/evidence/k3s-nodes/outage.json)
+
+독립적인 K3s 서버 세 대에 브로커와 전용 컨트롤러를 한 개씩 배치했다. 한 번에 VM 한 대를 강제 종료하고, 두 대가 새 작업을 처리한 뒤 같은 디스크로 복구했다. 복귀한 리더에서 이전 로그와 새 쓰기를 확인했다. 총 12개 작업의 판정 4,096건과 파일 36개를 대조했다. VM 셋은 하나의 호스트에서 동작하며, 워커·DB·객체 저장소는 중단 대상에 포함하지 않았다.
+
+실제 노드 시험은 [GitHub Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-nodes.yml)에서 실행한다. 저장한 기록만 다시 검증하려면 이 디렉터리에서 Python 3.11 이상으로 아래 명령을 사용한다.
+
+```sh
+python3 -B tests/nodes/verify.py docs/evidence/k3s-nodes
+python3 -B -m unittest discover -s tests/nodes -v
+```
+
 ## 세 브로커에서 작업과 소비 위치 확인하기
 
 [구성 근거](docs/adr/0004-kafka-ha.md) · [재현 순서](tests/integration/ha/README.md) · [실측 원본](docs/evidence/kafka-ha-baseline.json)
