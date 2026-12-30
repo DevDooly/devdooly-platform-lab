@@ -66,3 +66,9 @@ Actions에서 내려받은 동일 실행의 `quorum.json`, `placement.json`, `ou
 ```sh
 python3 -B tests/nodes/verify.py /path/to/unpacked-report
 ```
+
+### 검증 클라이언트가 연결을 잃은 경우
+
+[최초 세 노드 시험](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52765158135)에서는 3번과 1번의 전체 복구를 마친 뒤 마지막 2번 VM을 중단했다. 첫 작업의 커밋과 내용 대조는 완료했으나 메타데이터 기록 직전에 관리 클라이언트의 단발 조회가 `DisconnectException`으로 끊겼다. 이 실행은 실패로 남겨 뒀다.
+
+기준 위치도 다른 상태 조회와 같은 제한 시간 안에 생존 브로커, 두 ISR, 기존 토픽과 커밋 위치를 모두 대조한 뒤 채택한다. 조회 실패 때문에 업무를 다시 접수하거나 VM을 먼저 켜지 않는다. [회귀 검사](drill.test.mjs)에서는 첫 조회가 끊기고 다음 조회에서 잘못된 소비 위치가 돌아와도 검증을 건너뛰지 않는지 확인한다.

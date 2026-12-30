@@ -37,6 +37,7 @@ jobs:
       - name: Test the generated resources and build the worker and API
         run: |
           python3 -B -m unittest discover -s tests/nodes -v
+          node --test tests/nodes/drill.test.mjs
           node lab.mjs build
       - name: Check out the tested revision and verify the isolated guest environment
         run: |

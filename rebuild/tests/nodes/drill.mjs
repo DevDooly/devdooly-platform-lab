@@ -27,8 +27,13 @@ async function align(ha, inspect, target, count) {
   );
 }
 
-async function marker(ha, target, previous) {
-  const before = await ha.probe();
+export async function marker(ha, target, previous, inspect, count) {
+  // A fresh admin connection can still drop after the consumer committed.
+  // Take the baseline through the same bounded, topology-checked reader.
+  const before = await inspect(
+    all.filter((n) => n !== target),
+    count,
+  );
   const replacement = await until(
     'metadata commit on both surviving controller replicas',
     async () => {
@@ -106,7 +111,7 @@ export async function drill({ db, ha, jarSha256 }, control) {
     const firstProof = last.proof;
     assert.equal(immediate.position.committed, before.position.committed + 1);
     console.error('First request while down committed. Checking metadata and Kubernetes node loss.');
-    const metadata = await marker(ha, target, initial);
+    const metadata = await marker(ha, target, initial, inspect, count);
     await control('confirm', target);
     const second = performance.now();
     last = await admit(survivors);
