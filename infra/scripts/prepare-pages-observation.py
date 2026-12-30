@@ -6,6 +6,7 @@ Missing/expired expected artifacts fail closed; CDN cache is not authoritative.
 """
 import argparse
 import copy
+from functools import partial
 import io
 import json
 import os
@@ -100,6 +101,16 @@ def unique_object(pairs):
     return result
 
 def workflow_runs(get):
+    """Retry one moving page boundary, never reuse the partial result."""
+    try:
+        return _scan_workflow_runs(get)
+    except ObservationError as error:
+        if error.args != ('WORKFLOW_HISTORY_CHANGED_DURING_READ',):
+            raise
+    return _scan_workflow_runs(get)
+
+
+def _scan_workflow_runs(get):
     """Read complete bounded history; never turn an unknown baseline into a seed."""
     runs, seen, total = [], set(), None
     for page_number in range(1, MAX_WORKFLOW_RUNS // 100 + 1):
@@ -146,12 +157,14 @@ def deployment_succeeded(get, metadata, attempt):
     return job.get('status') == 'completed' and job.get('conclusion') == 'success'
 
 
-def previous_snapshot(get, download, current_run, current_attempt, validate, *, jobs=False, kafka=False):
+def previous_snapshot(get, download, current_run, current_attempt, validate, *, jobs=False, kafka=False, history=None):
     # GitHub's workflow-runs API returns the evaluated run-name in `name`
     # as well as display_title. The workflow path and repository identify the
     # publisher; accept its fixed versioned title for the matching event.
     require(not (jobs and kafka), 'INVALID_ARTIFACT_SCOPE')
-    runs = [r for r in workflow_runs(get) if r.get('name') in RUN_TITLES | {'Publish portfolio'} and r.get('path') == '.github/workflows/pages.yml'
+    if history is None:
+        history = workflow_runs(get)
+    runs = [r for r in history if r.get('name') in RUN_TITLES | {'Publish portfolio'} and r.get('path') == '.github/workflows/pages.yml'
             and r.get('head_branch') == 'main' and r.get('event') in ('push', 'workflow_dispatch')
             and r.get('repository', {}).get('full_name', '').lower() == REPOSITORY.lower()
             and r.get('head_repository', {}).get('full_name', '').lower() == REPOSITORY.lower()
@@ -395,7 +408,12 @@ def main():
                 and os.environ.get('GITHUB_REF') == 'refs/heads/main', 'TRUSTED_MAIN_ONLY')
         validate = validator(args.repository.resolve())
         github = GitHub(os.environ.get('GH_TOKEN', ''))
-        previous = previous_snapshot(github.get, github.archive, int(os.environ['GITHUB_RUN_ID']), int(os.environ['GITHUB_RUN_ATTEMPT']), validate)
+        # Use one complete run list across all scopes. Attempt, deploy and
+        # artifact validation still apply independently to each baseline.
+        read_previous = partial(previous_snapshot, github.get, github.archive,
+                                int(os.environ['GITHUB_RUN_ID']), int(os.environ['GITHUB_RUN_ATTEMPT']),
+                                history=workflow_runs(github.get))
+        previous = read_previous(validate)
         seed = parse_record(args.seed_file.read_bytes(), validate) if args.seed_file.is_file() else None
         baseline = merge_records(seed, previous)
         # GitHub's runner prints explicit step env. Read user data from the
@@ -414,7 +432,7 @@ def main():
         if args.job_output_directory is not None:
             require(args.job_artifact_directory is not None,'JOB_ARTIFACT_DIRECTORY_REQUIRED')
             validate_jobs=job_validator(args.repository.resolve())
-            previous_jobs=previous_snapshot(github.get,github.archive,int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),validate_jobs,jobs=True)
+            previous_jobs = read_previous(validate_jobs, jobs=True)
             job_seed=parse_record(args.job_seed_file.read_bytes(),validate_jobs,MAX_JOB_BYTES) if args.job_seed_file is not None and args.job_seed_file.is_file() else None
             job_baseline=merge_job_records(job_seed,previous_jobs)
             incoming_jobs_text=event.get('inputs',{}).get('jobs_snapshot','') if os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch' else ''
@@ -427,8 +445,7 @@ def main():
             validate_kafka=kafka_validator(args.repository.resolve())
             # Integrity failure of a mandatory prior v3 artifact withholds this
             # deployment: publishing without it would erase the last-good file.
-            kafka_baseline=previous_snapshot(github.get,github.archive,int(os.environ['GITHUB_RUN_ID']),
-                int(os.environ['GITHUB_RUN_ATTEMPT']),validate_kafka,kafka=True)
+            kafka_baseline = read_previous(validate_kafka, kafka=True)
             incoming_text=event.get('inputs',{}).get('kafka_snapshot','') if os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch' else ''
             incoming_kafka=select_kafka_incoming(kafka_baseline,incoming_text,validate_kafka)
             kafka_result=prepare_kafka_output(kafka_baseline,incoming_kafka,args.kafka_output_directory,args.kafka_artifact_directory,validate_kafka)

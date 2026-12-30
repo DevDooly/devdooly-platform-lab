@@ -4,16 +4,32 @@ import io.github.devdooly.lab.transport.*;
 import java.nio.file.Path;
 import java.time.Clock;
 import javax.sql.DataSource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.core.env.Environment;
 
 @SpringBootApplication
 public class Lab {
     public static void main(String[] args) {
-        SpringApplication.run(Lab.class, args);
+        var app = new SpringApplication(Lab.class);
+        app.addListeners((ApplicationListener<ApplicationEnvironmentPreparedEvent>) event -> {
+            var role = event.getEnvironment().getProperty("lab.role", "batch");
+            if (role.equals("worker") || role.equals("submit")) app.setWebApplicationType(WebApplicationType.NONE);
+        });
+        var context = app.run(args);
+        switch (context.getEnvironment().getProperty("lab.role", "batch")) {
+            case "worker" -> {
+                try (context) { context.getBean(WorkerLoop.class).run(); }
+            }
+            case "submit" -> context.close();
+        }
     }
 
     @Bean Clock clock() { return Clock.systemUTC(); }
@@ -25,11 +41,7 @@ public class Lab {
         }
     }
 
-    @Bean VerifiedStore store(Environment env, DataSource database) throws java.sql.SQLException {
-        try (var connection = database.getConnection()) {
-            verifyMode(env.matchesProfiles("integration"), env.getRequiredProperty("lab.mode"),
-                connection.getMetaData().getDatabaseProductName());
-        }
+    @Bean @Lazy VerifiedStore store(Environment env) {
         return switch (env.getRequiredProperty("lab.mode")) {
             case "local" -> new DiskStore(Path.of(env.getRequiredProperty("lab.directory")));
             case "integration" -> new S3Store("http://127.0.0.1:13900", "lab-rebuild",
@@ -38,12 +50,38 @@ public class Lab {
         };
     }
 
-    @Bean ApplicationRunner run(Pipeline pipeline, Environment env) {
+    @Bean ApplicationRunner run(ObjectProvider<Pipeline> pipelines, Environment env,
+                                DataSource database, WorkQueue queue) {
         return args -> {
-            if ("integration".equals(env.getRequiredProperty("lab.mode"))) {
-                pipeline.reconcile(new KafkaDispatch("127.0.0.1:19092")::deliver);
-            } else {
-                pipeline.reconcile(java.util.Map::forEach);
+            boolean integration = env.matchesProfiles("integration");
+            try (var connection = database.getConnection()) {
+                verifyMode(integration, env.getRequiredProperty("lab.mode"),
+                    connection.getMetaData().getDatabaseProductName());
+            }
+            var role = env.getProperty("lab.role", "batch");
+            if (!role.equals("batch") && !integration) {
+                throw new IllegalArgumentException("Independent roles require the integration profile");
+            }
+            switch (role) {
+                case "api", "worker" -> { /* Neither role automatically submits a sample. */ }
+                case "submit" -> {
+                    queue.submit(Scenario.byId(env.getRequiredProperty("lab.run-id")));
+                    System.out.println("LAB_SUBMITTED");
+                }
+                case "batch" -> {
+                    if (integration) {
+                        try (var lease = new WorkerLease(env)) {
+                            if (!lease.acquire()) {
+                                throw new IllegalStateException("Use a dedicated database for batch jobs");
+                            }
+                            queue.beginBatch();
+                            pipelines.getObject().reconcile(new KafkaDispatch(WorkerLoop.BROKER)::deliver);
+                        }
+                    } else {
+                        pipelines.getObject().reconcile(java.util.Map::forEach);
+                    }
+                }
+                default -> throw new IllegalArgumentException("Unknown lab.role");
             }
         };
     }

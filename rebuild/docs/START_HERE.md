@@ -38,11 +38,22 @@ Get-FileHash -Algorithm SHA256 -Path .local/objects/synthetic-v1-seed-42/*
 | `/api/demo/runs` | 완료한 실행을 최근 시작순으로 최대 20개 반환한다. |
 | `/api/demo/runs/synthetic-v1-seed-42` | 저장된 시각, 입력 순서 전체 판정, 성공 차트와 실패 사유별 건수 |
 | `/api/jobs/observation` | 이 앱의 `lab-batch` v1 형식으로 처리·저장 시각과 지문을 조회한다. 원본 상시 worker 관측 DTO와 구분한다. |
+| `/api/worker/observation` | 현재 세대와 단계, heartbeat, Kafka lag와 측정 시각, 활성 슬롯과 최근 작업. 기본 일괄 실행에서는 `enabled=false` |
 | `/api/platform/summary` | 실제 DB 조회 확인과 연동 설정 범위. Kafka·S3 설정 표시는 가용성 점검을 뜻하지 않는다. |
 | `/api/platform/releases` | 현재 JVM의 버전과 시작 시각 |
 | `/actuator/health` | 앱과 DB 상태 |
 
 없는 실행 ID는 404, 실행 생성 POST는 405로 응답한다. HTTP 시각은 UTC이며 화면의 작업 시각은 브라우저 시간대다. 화면은 최초 진입과 다시 조회 때 데이터를 가져온다. 갱신 실패 시 마지막으로 확인한 응답과 시각을 유지한다.
+
+## 5. 두 워커로 작업 인계하기
+
+[실행 준비](../tests/integration/README.md)를 마친 뒤 `rebuild/`에서 `node tests/integration/live.mjs`를 실행한다. **플랫폼**의 상시 워커 영역은 5초마다 독립적으로 갱신한다. 30초 넘게 갱신되지 않은 신호와 지연 수치는 만료 표시한다. 아래 저장 기록은 상단에서 직접 다시 조회한다.
+
+1. `submit 43`을 입력하면 새 ID로 교정 데이터를 처리한다. 같은 시나리오를 별도로 반복하려면 `submit 43`을 다시 실행한다.
+2. `handoff` 후 `status`로 다음 세대가 처리 권한을 받았는지 확인한다. 이 명령은 정상 인계 시연이다.
+3. `exit`로 종료하고 `node tests/integration/recovery.mjs`를 실행하면 세 가지 실제 강제 종료와 자동 인계를 검증한다.
+
+[실측치](evidence/worker-recovery.json) · [워커 동작 원리](adr/0002-worker.md) · [공개 실험 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
 ## 개발 중 빠른 확인
 

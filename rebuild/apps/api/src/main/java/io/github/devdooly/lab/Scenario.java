@@ -15,7 +15,14 @@ record Scenario(String id, String name, String version, int seed, String descrip
     );
 
     static Scenario byId(String id) {
-        return ALL.stream().filter(s -> s.id.equals(id)).findFirst().orElseThrow(UnknownRun::new);
+        for (var sample : ALL) {
+            if (sample.id.equals(id)) return sample;
+            // A repeat experiment gets its own identity without changing the synthetic input.
+            if (id != null && id.matches(sample.id + "-job-[a-z0-9]{1,20}")) {
+                return new Scenario(id, sample.name, sample.version, sample.seed, sample.description, sample.readings);
+            }
+        }
+        throw new UnknownRun();
     }
 
     static final class UnknownRun extends RuntimeException {}

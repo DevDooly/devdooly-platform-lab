@@ -8,6 +8,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BiConsumer;
+import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -24,6 +25,11 @@ public final class KafkaDispatch {
     private static final TopicPartition QUEUE = new TopicPartition("lab-rebuild-v1", 0);
     private static final String GROUP = "lab-rebuild-worker-v1";
     private static final Pattern LOCAL = Pattern.compile("(?:127[.]0[.]0[.]1|localhost|\\[::1\\]):([1-9][0-9]{0,4})");
+    @FunctionalInterface
+    public interface Guard {
+        long execute(LongSupplier action);
+    }
+
     private final String bootstrap;
 
     public KafkaDispatch(String bootstrapServers) {
@@ -35,6 +41,10 @@ public final class KafkaDispatch {
     }
 
     public void deliver(Map<String, String> pending, BiConsumer<String, String> process) {
+        deliver(pending, process, LongSupplier::getAsLong);
+    }
+
+    public void deliver(Map<String, String> pending, BiConsumer<String, String> process, Guard guard) {
         var producer = new KafkaProducer<>(Map.<String, Object>of(
                 "bootstrap.servers", bootstrap, "acks", "all", "enable.idempotence", true,
                 "max.block.ms", 10000, "request.timeout.ms", 5000, "delivery.timeout.ms", 15000),
@@ -44,7 +54,7 @@ public final class KafkaDispatch {
                 "enable.auto.commit", false, "auto.offset.reset", "none", "isolation.level", "read_committed"),
                 new StringDeserializer(), new StringDeserializer())) {
             consumer.assign(Set.of(QUEUE));
-            transfer(producer, consumer, pending, process, Duration.ofSeconds(45));
+            transfer(producer, consumer, pending, process, Duration.ofSeconds(45), guard);
         } finally {
             producer.close(Duration.ofSeconds(2));
         }
@@ -52,6 +62,12 @@ public final class KafkaDispatch {
 
     static void transfer(Producer<String, String> producer, Consumer<String, String> consumer,
                          Map<String, String> pending, BiConsumer<String, String> process, Duration budget) {
+        transfer(producer, consumer, pending, process, budget, LongSupplier::getAsLong);
+    }
+
+    static void transfer(Producer<String, String> producer, Consumer<String, String> consumer,
+                         Map<String, String> pending, BiConsumer<String, String> process, Duration budget,
+                         Guard guard) {
         long deadline = System.nanoTime() + budget.toNanos();
         var outgoing = new LinkedHashMap<>(pending);
         outgoing.forEach(KafkaDispatch::validate);
@@ -71,10 +87,10 @@ public final class KafkaDispatch {
         }
         consumer.seek(QUEUE, next);
         // 기존 구간에서 막히면 새 메시지를 하나도 추가하지 않는다.
-        drain(consumer, next, previousEnd, outgoing, process, deadline);
+        drain(consumer, next, previousEnd, outgoing, process, deadline, guard);
         long stop = previousEnd;
         for (var message : outgoing.entrySet()) {
-            long offset = publish(producer, message, deadline);
+            long offset = guard.execute(() -> publish(producer, message, deadline));
             if (offset < stop) {
                 throw new IllegalStateException("Kafka 전송 확인 위치가 이전 기록과 겹칩니다.");
             }
@@ -82,14 +98,14 @@ public final class KafkaDispatch {
         }
 
         // 종료 위치를 고정해 이번 발행 이후 추가된 메시지는 다음 실행에 남긴다.
-        drain(consumer, previousEnd, stop, outgoing, process, deadline);
+        drain(consumer, previousEnd, stop, outgoing, process, deadline, guard);
         if (!outgoing.isEmpty()) {
             throw new IllegalStateException("일부 발행 작업의 처리를 확인하지 못했습니다.");
         }
     }
 
     private static void drain(Consumer<String, String> consumer, long next, long stop,
-                              Map<String, String> outgoing, BiConsumer<String, String> process, long deadline) {
+                              Map<String, String> outgoing, BiConsumer<String, String> process, long deadline, Guard guard) {
         while (next < stop) {
             var records = consumer.poll(remaining(deadline));
             if (records.isEmpty()) {
@@ -104,7 +120,10 @@ public final class KafkaDispatch {
             remaining(deadline);
             process.accept(record.key(), record.value());
             var offset = new OffsetAndMetadata(next + 1, record.leaderEpoch(), "");
-            consumer.commitSync(Map.of(QUEUE, offset), remaining(deadline));
+            guard.execute(() -> {
+                consumer.commitSync(Map.of(QUEUE, offset), remaining(deadline));
+                return offset.offset();
+            });
             outgoing.remove(record.key(), record.value());
             next++;
         }
@@ -121,6 +140,21 @@ public final class KafkaDispatch {
             throw new IllegalStateException("Kafka 전송 대기가 중단됐습니다.", interrupted);
         } catch (ExecutionException | TimeoutException failure) {
             throw new IllegalStateException("Kafka 전송을 확인하지 못했습니다.", failure);
+        }
+    }
+
+    /** A separate observer never publishes, reads records or commits an offset. */
+    public long lag() {
+        var queue = Set.of(QUEUE);
+        try (var reader = new KafkaConsumer<>(Map.<String, Object>of(
+                "bootstrap.servers", bootstrap, "group.id", GROUP, "enable.auto.commit", false,
+                "allow.auto.create.topics", false, "default.api.timeout.ms", 3000, "request.timeout.ms", 2500),
+                new StringDeserializer(), new StringDeserializer())) {
+            var saved = reader.committed(queue).get(QUEUE);
+            if (saved == null) throw new IllegalStateException("No committed offset");
+            long end = reader.endOffsets(queue).get(QUEUE);
+            if (saved.offset() > end) throw new IllegalStateException("Offset outside log");
+            return end - saved.offset();
         }
     }
 

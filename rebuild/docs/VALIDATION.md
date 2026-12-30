@@ -4,7 +4,21 @@
 
 [원본 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)과 별도 브랜치에서 새 구현을 검증했다. 원본의 과거 운영 성공 기록은 아래 결과에 포함하지 않았다.
 
-## 실행 결과
+## 상시 워커와 대기 워커의 자동 인계
+
+Windows에서 API와 두 대의 워커를 별도 Java 프로세스로 실행했다. 매 시험에서 대기 상태를 먼저 확인했다. 처리 JVM의 강제 종료 요청부터 승격 로그 수신, 이어서 API에서 저장 완료·슬롯 해제·lag 0을 확인하기까지의 경과 시간이다. 지점별 한 번의 측정이며 인계 시간 보장값은 아니다.
+
+| 강제 종료 지점 | DB 판정 수 | Kafka 커밋 위치 | 세대 | 승격 | 복구 확인 |
+| --- | --- | --- | --- | ---: | ---: |
+| DB 커밋 직전 | 0 → 12 | 없음 → 1 | 1 → 2 | 373ms | 1,919ms |
+| DB 커밋 직후 | 12 → 12 | 1 → 2 | 3 → 4 | 345ms | 1,830ms |
+| 결과 저장 후 실패 파일 생성 전 | 1,000 → 1,000 | 3 → 3 | 5 → 6 | 281ms | 1,418ms |
+
+별도 조회 API 재시작에도 소유권과 heartbeat가 유지됐다. 대기가 꺼진 추가 워커는 선점에 실패했다. 마지막 복구 뒤 MariaDB 1,024행, Garage 객체 9개의 내용과 지문, Kafka 커밋 위치와 끝 3/3을 대조했다. 과거 작업의 처리·저장 시각과 지문도 유지됐다. [실측 JSON](evidence/worker-recovery.json) · [재현 코드](../tests/integration/recovery.mjs) · [설계와 한계](adr/0002-worker.md)
+
+상시 워커 추가 후 Java 44개, 웹 25개와 Astro 검사 26개 파일을 통과했다. Chromium에서 빈 작업 목록, 관측 요청 실패와 재시도, 반복 ID 표시를 점검했다.
+
+## 최초 재구현 시 검증
 
 | 검증 | 결과 | 재현 위치 |
 | --- | --- | --- |
@@ -17,7 +31,7 @@
 
 ## 재현 명령
 
-저장소 루트에서 시작한다. 브라우저 검증은 임시 작업 폴더와 임의 포트에서 JAR을 실행한다. 여기서는 이미 설치된 Chromium 실행 파일을 `LAB_BROWSER`로 지정했다. 별도 경로가 없으면 아래 명령으로 Playwright에 맞는 Chromium을 설치한다.
+`rebuild/`에서 시작한다. 브라우저 검증은 임시 작업 폴더와 임의 포트에서 JAR을 실행한다. 여기서는 이미 설치된 Chromium 실행 파일을 `LAB_BROWSER`로 지정했다. 별도 경로가 없으면 아래 명령으로 Playwright에 맞는 Chromium을 설치한다.
 
 ```sh
 node lab.mjs build
@@ -27,6 +41,7 @@ npx --no-install playwright install chromium
 npm run browser
 cd ../..
 node tests/integration/restart.mjs
+node tests/integration/recovery.mjs
 ```
 
 원본 대조는 로컬 Git 객체에 `c754035`가 있어야 한다. 지정된 원본 Java 파일 세 개를 읽고 임시 폴더에 새 판정기와 함께 컴파일한다. 현재 브랜치의 앱 빌드에는 원본 코드가 들어가지 않는다. Docker 통합은 [고정 이미지 세 개](../tests/integration/README.md)를 먼저 준비해야 한다.
@@ -34,6 +49,6 @@ node tests/integration/restart.mjs
 ## 실패 주입과 검증 한계
 
 - H2에서는 같은 순번을 두 번 쓰는 배치의 롤백, 결과 변조 거부, DB 커밋 직후 중단과 두 번째 파일 확인 실패 후 복구를 확인했다. Kafka 모형에서는 잘못된 선행 메시지와 offset 저장 예외를 검증했다.
-- 실제 Docker 시험에서는 처리를 끝낸 JVM만 종료한 뒤 다시 기동했다. 작업 중 전원 차단, 서비스 컨테이너 재시작, 다중 worker 경합과 장기 가용성은 확인하지 않았다.
+- 일괄 실행은 처리를 마친 JVM을 재기동하고, 상시 워커 시험은 실행 중인 JVM을 강제 종료한다. 호스트 전원 차단, 네트워크 분할과 장기 가용성은 시험하지 않았다.
 - 로컬 빌드에서 Flyway가 선언한 일부 별도 저장소의 메타데이터 조회에 401 경고가 발생했다. 필요한 패키지는 확보했고 Maven 온라인·오프라인 검증이 모두 성공했다.
-- GitHub Actions 설정은 작성했으나 원격 실행하지 않았다. 기존 Pages·미니 PC·GitOps·실제 운영 DB와 저장소에는 변경을 적용하지 않았다.
+- GitHub Actions에서 [첫 재구현 빌드와 브라우저 검증](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52716464878)을 통과했다. 새 워커는 미니 PC에 배포하지 않았고 운영 DB와 버킷은 사용하지 않았다.

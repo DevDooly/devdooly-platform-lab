@@ -119,10 +119,21 @@ export const capturedAt = typeof __LAB_CAPTURED_AT__ === 'undefined' ? null : __
 export const recorded = capturedAt !== null;
 export const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
 
+// Repeat jobs share the input contract, but each must retain its own ID in links and exports.
+function validId(id: unknown, repeat: boolean): id is string {
+  return typeof id === 'string' && order.includes(repeat ? id.replace(/-job-[a-z0-9]{1,20}$/, '') : id);
+}
+
+export function runLabel(run: Run) {
+  const suffix = run.id.split('-job-')[1];
+  return suffix ? run.name + ' · ' + suffix : run.name;
+}
+
 export function endpoint(path: string) {
   const fixed = ['demo/runs', 'jobs/observation', 'platform/summary', 'platform/releases'];
   if (!recorded) fixed.push('worker/observation');
-  check(fixed.includes(path) || order.some((id) => path === 'demo/runs/' + id));
+  const prefix = 'demo/runs/';
+  check(fixed.includes(path) || (path.startsWith(prefix) && validId(path.slice(prefix.length), !recorded)));
   return recorded ? base + 'snapshots/' + path + '.json' : '/api/' + path;
 }
 
@@ -136,31 +147,65 @@ async function get(path: string, signal: AbortSignal) {
   if (!response.ok) throw new Error('HTTP ' + response.status);
   return response.json();
 }
+
+function indexById<T extends { id: string }>(rows: T[], integration: boolean) {
+  check(Array.isArray(rows) && (integration ? rows.length <= 20 : rows.length === order.length));
+  const indexed = new Map<string, T>();
+  for (const row of rows) {
+    check(validId(row?.id, integration) && !indexed.has(row.id));
+    indexed.set(row.id, row);
+  }
+  return indexed;
+}
+
+function checkJob(job: Job) {
+  const sha = (s: unknown) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s);
+  check(validTime(job.startedAt) && sha(job.sourceHash));
+  check(job.completedAt === null || validTime(job.completedAt));
+  check(
+    job.exportedAt === null
+      ? job.resultHash === null && job.failuresHash === null
+      : job.completedAt !== null && validTime(job.exportedAt) && sha(job.resultHash) && sha(job.failuresHash),
+  );
+}
+
 export async function load(signal: AbortSignal): Promise<Snapshot> {
   const [list, jobs] = await Promise.all([get('demo/runs', signal), get('jobs/observation', signal)]);
-  check(Array.isArray(list.items) && list.items.length === order.length);
+  check(validTime(list.observedAt));
   check(
     jobs.kind === 'lab-batch' &&
       jobs.schemaVersion === 1 &&
       jobs.synthetic === true &&
-      ['local', 'integration'].includes(jobs.mode) &&
-      validTime(jobs.observedAt) &&
-      Array.isArray(jobs.items),
+      (jobs.mode === 'local' || (!recorded && jobs.mode === 'integration')) &&
+      validTime(jobs.observedAt),
   );
+  const integration = jobs.mode === 'integration';
+  const entries = indexById<Run>(list.items, integration);
+  const journal = indexById<Job>(jobs.items, integration);
+  for (const job of journal.values()) checkJob(job);
+  // The job journal can also include queued jobs that do not have a detail resource yet.
+  const ids = integration ? [...entries.keys()] : order;
+  for (const id of ids) check(journal.get(id)?.completedAt);
   const runs = await Promise.all(
-    order.map(async (id) => {
-      const item = list.items.find((r: Run) => r.id === id);
-      const job = jobs.items.find((j: Job) => j.id === id);
-      check(item && job && validTime(job.startedAt) && validTime(job.completedAt));
-      const sha = (s: unknown) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s);
-      check(
-        sha(job.sourceHash) &&
-          (job.exportedAt === null
-            ? job.resultHash === null && job.failuresHash === null
-            : validTime(job.exportedAt) && sha(job.resultHash) && sha(job.failuresHash)),
-      );
+    ids.map(async (id) => {
+      const item = entries.get(id)!;
+      const job = journal.get(id)!;
       const run = validateRun(await get('demo/runs/' + id, signal));
-      check(run.id === id && run.inputCount === item.inputCount && run.completedAt === job.completedAt);
+      check(run.id === id && run.startedAt === job.startedAt && run.completedAt === job.completedAt);
+      check(item.synthetic === true && item.status === 'COMPLETED');
+      for (const key of [
+        'seed',
+        'name',
+        'startedAt',
+        'completedAt',
+        'inputCount',
+        'successCount',
+        'failureCount',
+        'duplicateCount',
+        'pendingCount',
+      ] as const) {
+        check(item[key] === run[key]);
+      }
       check(run.outcomes.every((row, i) => row.sequence === i + 1));
       return run;
     }),

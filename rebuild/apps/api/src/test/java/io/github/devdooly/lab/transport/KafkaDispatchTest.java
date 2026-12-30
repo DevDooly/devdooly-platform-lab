@@ -70,6 +70,25 @@ class KafkaDispatchTest {
     }
 
     @Test
+    void aFencedWorkerCannotPublishOrCommit() {
+        var pending = Map.of(ID, SHA);
+        KafkaDispatch.Guard blocked = action -> { throw new IllegalStateException("lost"); };
+        log(0, 0);
+        assertThatIllegalStateException().isThrownBy(() ->
+            KafkaDispatch.transfer(producer, consumer, pending, UNEXPECTED, LIMIT, blocked)).withMessage("lost");
+        assertThat(producer.history()).isEmpty();
+
+        log(0, 1);
+        receive(0, ID, SHA);
+        var handled = new ArrayList<String>();
+        assertThatIllegalStateException().isThrownBy(() ->
+            KafkaDispatch.transfer(producer, consumer, pending, (id, sha) -> handled.add(id), LIMIT, blocked))
+            .withMessage("lost");
+        assertThat(handled).containsExactly(ID);
+        assertThat(committed()).isNull();
+    }
+
+    @Test
     void onlyOneLoopbackBootstrapIsAccepted() {
         new KafkaDispatch("127.0.0.1:19092");
         new KafkaDispatch("localhost:9092");

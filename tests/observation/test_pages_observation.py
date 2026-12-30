@@ -1,10 +1,12 @@
 import copy
+from contextlib import redirect_stdout
 import importlib.util
 import io
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
@@ -186,6 +188,61 @@ class ArtifactTests(unittest.TestCase):
         get, download = self.setup_source(history, total_count=101)
         with self.assertRaisesRegex(module.ObservationError, 'INCOMPLETE_WORKFLOW_HISTORY'):
             module.previous_snapshot(get, download, 200, 1, lambda _: None)
+        self.assertEqual(len(self.paths), 2)
+
+    def test_moving_history_restarts_from_first_page_and_discards_previous_candidates(self):
+        history = [run(number, '2026-01-01T00:00:09Z', conclusion='failure') for number in range(101, 1, -1)]
+        history.append(run(1, '2026-01-01T00:00:04Z'))
+        value = record(3, 3)
+        source, download = self.setup_source(history, [self.artifact(1)], archive(value))
+
+        def get(path):
+            page = source(path)
+            if len(self.paths) == 1:
+                page['workflow_runs'][0] = run(102, '2026-01-01T00:00:10Z')
+            if len(self.paths) == 2:
+                page['total_count'] += 1
+            return page
+
+        self.assertEqual(module.previous_snapshot(get, download, 200, 1, lambda _: None), value)
+        self.assertEqual([p.rsplit('=', 1)[1] for p in self.paths if 'workflows/' in p], ['1', '2', '1', '2'])
+        self.assertFalse(any('runs/102/' in p for p in self.paths))
+
+    def test_main_reads_history_once_and_validates_all_three_artifacts(self):
+        metadata = run(1, '2026-01-01T00:00:09Z')
+        metadata['name'] = metadata['display_title'] = 'Portfolio snapshots v3 · workflow_dispatch'
+        artifacts = [dict(self.artifact(1), id=number, name=f'{scope}-observation-1-a1')
+                     for number, scope in enumerate(('platform', 'job', 'kafka'), 44)]
+        get, _ = self.setup_source([metadata], artifacts)
+        files = {44: archive(record(3, 3))}
+        for number, scope in ((45, 'job'), (46, 'kafka')):
+            files[number] = archive({'schemaVersion': 1, 'kind': f'{scope}-observation-publication',
+                                     'recordPresent': False}, 'publication.json')
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            event = root / 'event.json'
+            event.write_text('{}', encoding='utf-8')
+            env = dict(GITHUB_REPOSITORY=module.REPOSITORY, GITHUB_REF='refs/heads/main',
+                       GITHUB_RUN_ID='2', GITHUB_RUN_ATTEMPT='1', GITHUB_EVENT_PATH=str(event), GITHUB_EVENT_NAME='push')
+            args = ['prepare', '--seed-file', str(root / 'missing.json'), '--output-directory', str(root / 'out')]
+            for scope in ('job', 'kafka'):
+                args.extend([f'--{scope}-output-directory', str(root / 'out'),
+                             f'--{scope}-artifact-directory', str(root / scope)])
+            with patch.dict(module.os.environ, env), patch.object(module.sys, 'argv', args), \
+                    patch.object(module, 'GitHub') as client, patch.object(module, 'validator'), \
+                    redirect_stdout(io.StringIO()):
+                client.return_value.get.side_effect = get
+                client.return_value.archive.side_effect = files.__getitem__
+                self.assertEqual(module.main(), 0)
+                self.assertEqual(client.return_value.archive.call_args_list, [call(44), call(45), call(46)])
+            self.assertEqual([p for p in self.paths if 'workflows/' in p],
+                             ['actions/workflows/pages.yml/runs?per_page=100&page=1'])
+            self.assertEqual(json.loads((root / 'out/platform-observation.json').read_text('utf-8')), record(3, 3))
+            for scope in ('job', 'kafka'):
+                manifest = json.loads((root / scope / 'publication.json').read_text('utf-8'))
+                self.assertEqual(manifest['kind'], f'{scope}-observation-publication')
+                self.assertFalse(manifest['recordPresent'])
 
     def test_history_changed_during_pagination_fails_closed(self):
         history = [run(number, '2026-01-01T00:00:09Z', conclusion='failure') for number in range(101, 0, -1)]
@@ -197,6 +254,7 @@ class ArtifactTests(unittest.TestCase):
             return result
         with self.assertRaisesRegex(module.ObservationError, 'HISTORY_CHANGED'):
             module.previous_snapshot(get, download, 200, 1, lambda _: None)
+        self.assertEqual([p.rsplit('=', 1)[1] for p in self.paths], ['1', '2', '1', '2'])
 
     def test_duplicate_run_across_pages_fails_closed(self):
         history = [run(number, '2026-01-01T00:00:09Z', conclusion='failure') for number in range(100, 0, -1)]
@@ -204,6 +262,7 @@ class ArtifactTests(unittest.TestCase):
         get, download = self.setup_source(history)
         with self.assertRaisesRegex(module.ObservationError, 'HISTORY_CHANGED'):
             module.previous_snapshot(get, download, 200, 1, lambda _: None)
+        self.assertEqual(len(self.paths), 4)
 
     def test_failed_or_skipped_deploy_is_not_a_published_baseline(self):
         for state in ('failure', 'skipped'):

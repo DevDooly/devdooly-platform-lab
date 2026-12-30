@@ -117,9 +117,102 @@ try {
   await button('다시 조회').click();
   await page.getByRole('alert').waitFor();
   assert.equal(await rows.count(), 20);
+
+  // A failed first read must not hide a healthy worker.
+  const refresh = page.locator('header').getByRole('button', { name: '다시 조회' });
+  const worker = page.locator('.worker');
+  let activeRunId = null;
+  await page.route('**/api/worker/observation', (route) => {
+    const now = new Date().toISOString();
+    return route.fulfill({
+      json: {
+        kind: 'lab-worker',
+        schemaVersion: 1,
+        enabled: true,
+        state: activeRunId ? 'WORKING' : 'IDLE',
+        stage: activeRunId ? 'DISPATCH' : 'IDLE',
+        generation: 1,
+        heartbeatAt: now,
+        observedAt: now,
+        lag: 0,
+        lagObservedAt: now,
+        activeRunId,
+        items: activeRunId
+          ? [
+              {
+                id: activeRunId,
+                admission: 'ACTIVE',
+                dispatch: 'PENDING',
+                exportStatus: 'PENDING',
+                submittedAt: now,
+              },
+            ]
+          : [],
+      },
+    });
+  });
+  await page.reload();
+  await page.getByRole('alert').waitFor();
+  await tab('플랫폼');
+  await worker.getByText('작업 대기', { exact: true }).waitFor();
+  await worker.getByText('아직 접수된 작업이 없습니다.').waitFor();
+  assert.equal(await page.locator('.journal').count(), 0);
+
+  // Simulate integration mode before the first completion and on subsequent refreshes.
+  const detail = JSON.parse(first.buffer);
+  const journal = await (await page.request.get(url + '/api/jobs/observation')).json();
+  const job = journal.items.find((item) => item.id === detail.id);
+  const list = await (await page.request.get(url + '/api/demo/runs')).json();
+  const summary = list.items.find((item) => item.id === detail.id);
+  let ids = [];
+  await page.unroute('**/api/demo/runs');
+  await page.route('**/api/jobs/observation', (route) =>
+    route.fulfill({ json: { ...journal, mode: 'integration', items: ids.map((id) => ({ ...job, id })) } }),
+  );
+  await page.route('**/api/demo/runs', (route) =>
+    route.fulfill({ json: { ...list, items: ids.map((id) => ({ ...summary, id })) } }),
+  );
+  await page.route('**/api/demo/runs/*', (route) =>
+    route.fulfill({ json: { ...detail, id: new URL(route.request().url()).pathname.split('/').at(-1) } }),
+  );
+  await refresh.click();
+  await page.getByText('완료된 실행이 없습니다.', { exact: false }).waitFor();
+  await tab('실험실');
+  const emptyLab = page.getByText('최근 작업 중 처리가 끝난 실행이 없습니다.');
+  await emptyLab.waitFor();
+  assert.equal(await rows.count(), 0);
+  const runA = detail.id + '-job-' + 'a'.repeat(20);
+  const runB = detail.id + '-job-two';
+  activeRunId = runA;
+  await button('워커 상태 보기').click();
+  await worker.getByText('처리 중', { exact: true }).waitFor();
+  await worker.getByText('커밋 대기').waitFor();
+  await worker.getByText('검증 대기').waitFor();
+  await page.setViewportSize({ width: 320, height: 900 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await tab('실험실');
+  activeRunId = null;
+  ids = [runA, runB];
+  await button('목록 새로고침').click();
+  const selector = page.getByLabel('실행 선택');
+  await selector.waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await selector.selectOption('1');
+  assert.equal(await selector.getAttribute('title'), runB);
+  ids.reverse();
+  await refresh.click();
+  await page.waitForFunction(() => document.querySelector('select[aria-label="실행 선택"]')?.value === '0');
+  assert.equal(await selector.getAttribute('title'), runB);
+  ids = [runA];
+  await refresh.click();
+  await page.locator('select[title="' + runA + '"]').waitFor();
+  assert.equal(JSON.parse((await download('JSON 저장')).buffer).id, runA);
+  ids = [];
+  await refresh.click();
+  await emptyLab.waitFor();
   assert.deepEqual(problems, []);
   console.log(
-    'Browser OK: filters, downloads, A/B, offline files, refresh failure and four viewport widths.',
+    'Browser OK: filters, downloads, A/B, offline files, worker, empty runs, refresh and four viewport widths.',
   );
 } finally {
   await browser?.close();

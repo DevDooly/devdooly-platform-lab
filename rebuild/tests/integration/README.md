@@ -1,6 +1,6 @@
 # 로컬 통합 검증
 
-동일한 MariaDB·Kafka·Garage에서 애플리케이션 JVM을 두 번 기동한다. 매번 새 컨테이너와 격리된 네트워크를 만들고, 같은 테스트의 두 JVM만 저장 상태를 공유한다. 두 실행 사이에 JVM을 종료하므로 앱이 저장된 결과로부터 다시 시작하는지 확인할 수 있다.
+두 시험은 각각 새 MariaDB·Kafka·Garage 컨테이너와 전용 네트워크를 만든다. `restart.mjs`는 처리 완료 후 앱 JVM을 다시 기동한다. `recovery.mjs`는 API와 worker를 분리하고 처리 중인 worker JVM을 강제로 종료한다. 한 시험의 여러 JVM은 동일한 저장 상태를 공유한다.
 
 ## 실행
 
@@ -12,15 +12,16 @@ docker pull mariadb:11.8.9@sha256:6422478cb8e159f080fb1d8ccf65101e26fe51385787fd
 docker pull dxflrs/garage@sha256:0d7c74fc8ca6fef68a5a941c0e7558c8b1e92ba3588fa7505400e1350456c796
 ```
 
-프로젝트 루트에서 API를 빌드한 뒤 실행한다. 별도 JAR은 마지막 인자로 경로를 넘긴다.
+프로젝트 루트에서 API를 빌드한 뒤 두 시험을 하나씩 실행한다. 별도 JAR은 마지막 인자로 경로를 넘긴다.
 
 ```sh
 node tests/integration/restart.mjs
+node tests/integration/recovery.mjs
 ```
 
 기본 JAR은 `apps/api/target/lab.jar`다. 테스트는 JAR을 임시 디렉터리로 복사한다. DB 암호와 Garage 키는 매번 새로 발급하고 출력하지 않는다. 기존 서비스에 영향을 주지 않도록 `127.0.0.1`의 13306·13900·19092 중 사용 중인 포트가 있으면 중단한다. API 포트는 비어 있는 번호를 자동으로 고른다.
 
-## 확인하는 항목
+## 처리 완료 후 재기동
 
 1. 두 JVM에서 각각 `/actuator/health/readiness`가 `UP`이 될 때까지 기다린다. 웹 서버가 먼저 열려도 시작 작업이 끝나기 전에는 결과를 비교하지 않는다.
 2. `/api/jobs/observation`과 `/api/demo/runs`에서 세 작업의 처리·저장 완료와 [시나리오별 건수](../scenarios/README.md)를 확인한다.
@@ -28,4 +29,26 @@ node tests/integration/restart.mjs
 4. Kafka 토픽 `lab-rebuild-v1`의 0번 파티션에서 그룹 `lab-rebuild-worker-v1`이 커밋한 위치와 로그 끝이 모두 3이고, 남은 메시지가 0건인지 확인한다.
 5. 재기동 전후 작업의 시작·완료·저장 시각, 요약, 객체 해시, Kafka 위치를 비교한다.
 
-일반적인 성공·실패 시에는 이번 실행에서 만든 컨테이너 ID와 그 익명 볼륨, 네트워크 ID, 임시 파일만 정리한다. 강제 프로세스 종료나 Docker 자체 장애 시에는 정리가 중단될 수 있다. 테스트는 로컬 단일 브로커와 단일 worker에 한정한다. 서비스 컨테이너 재시작, 처리 도중의 강제 종료, 다중 worker의 동시 실행은 이 절차에서 시험하지 않는다.
+## 처리 중 worker 강제 종료와 대기 worker의 자동 인계
+
+API는 조회를 담당하고, 별도 `submit` 프로세스가 고정된 합성 입력을 한 건씩 접수한다. 두 역할에는 Garage 키를 전달하지 않는다. 먼저 `--lab.standby=false`로 띄운 두 번째 worker의 `LAB_WORKER_BUSY`와 비정상 종료를 확인한다. API만 재기동해도 처음 worker가 MariaDB 잠금을 유지하고 같은 세대의 heartbeat가 갱신되는지 확인한다.
+
+각 단계에서 `integration,fault-test` 프로필의 worker가 소유권을 확보하면 기본 설정의 대기 worker를 먼저 띄운다. 대기 JVM의 `LAB_WORKER_STANDBY` 출력을 확인한 후 작업을 접수한다. 실행 중인 worker가 지정된 지점에서 `LAB_BARRIER`와 실행 ID를 출력하고 멈추면 API·SQL·Kafka·Garage를 대조한다.
+
+| 종료 지점 | 입력 | DB 판정 | Kafka | 남아 있어야 할 객체 |
+| --- | --- | ---: | --- | --- |
+| `BEFORE_DB_COMMIT` | 기준 12건 | 0건 | 미커밋 | 원본 |
+| `AFTER_DB_COMMIT` | 교정 12건 | 12건 | 미커밋 | 원본 |
+| `BETWEEN_FILES` | 센서 100개의 1,000건 | 1,000건 | 커밋 | 원본·결과 |
+
+중단 직후 세 작업 모두 자기 슬롯을 점유해야 한다. 첫 Kafka 커밋 전에는 그룹의 저장 위치와 lag가 아직 없어 `null`일 수 있다. 이 경우 그룹이 없음을 확인하고 토픽의 로그 끝 위치를 별도로 조회한다. 객체가 없다는 판단은 Garage GET의 HTTP 404와 `NoSuchKey` 응답이 함께 있어야 내린다.
+
+원래 소유자 JVM에만 `SIGKILL`을 요청하고 실제 종료를 확인한다. 작업을 접수하기 전부터 대기하던 동일한 자식 JVM에서 `LAB_WORKER_ACTIVE`가 출력되고, DB 잠금 소유자가 바뀌며 세대가 1 증가하는지 확인한다. 이미 저장한 판정·처리 시각과 결과 파일의 해시를 대조한다. 매번 현재까지의 모든 파일을 직접 읽고, 작업이 `RELEASED`·`COMMITTED`·`EXPORTED`이며 worker가 `IDLE`이고 lag가 0일 때 다음 입력을 시험한다.
+
+다음 중단 지점으로 넘어갈 때 승격된 worker를 종료하고 새 지점을 지정한 worker와 대기 worker를 한 쌍씩 다시 띄운다. 표준 오류에는 진행 상황을, 표준 출력에는 정리까지 성공한 뒤 세 지점의 관측·JAR SHA-256·기록 시각을 담은 JSON 한 개를 쓴다. [실제 검증 기록](../../docs/evidence/worker-recovery.json)의 `interrupted`는 강제 종료 직전 관측이며, `recovered.verifiedObjects`는 각 회차까지 읽어 대조한 누적 객체 수다.
+
+두 시간은 모두 Node가 기존 JVM에 강제 종료를 요청하기 직전부터 잰다. `promotedAfterMs`는 대기 JVM의 승격 로그를 수신할 때까지, `recoveredAfterMs`는 승격 후 모든 작업이 해제되고 API에서 IDLE·lag 0을 관측할 때까지의 밀리초다. 후자는 조회 주기와 DB 잠금 확인 시간을 포함한다. 매 지점의 로컬 단일 관측값으로, 처리량과 가용성을 보장하지 않는다.
+
+## 정리와 범위
+
+일반적인 성공·실패 시에는 이번 실행에서 시작한 자식 JVM과 컨테이너, 해당 익명 볼륨, 네트워크, 임시 파일만 정리한다. Node 프로세스 자체를 강제로 종료하거나 Docker에 장애가 발생하면 정리가 중단될 수 있다. 로컬 단일 브로커와 단일 소유자 시험이며 브로커·DB·Garage의 장애나 여러 worker를 통한 병렬 처리는 포함하지 않는다.
