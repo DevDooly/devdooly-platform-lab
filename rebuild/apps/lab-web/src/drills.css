@@ -120,21 +120,21 @@
   }
 }
 
-:is(.broker-handoff, .ha-control) {
+:is(.broker-handoff, .ha-control, .ha-transfer) {
   border-top: 1px solid var(--line);
   padding-top: 16px;
   margin-top: 16px;
 }
-:is(.broker-handoff, .ha-control) summary {
+:is(.broker-handoff, .ha-control, .ha-transfer) summary {
   font-weight: 650;
   font-size: 16px;
   line-height: 1.5;
   color: #123c37;
 }
-:is(.broker-handoff, .ha-control) summary::marker {
+:is(.broker-handoff, .ha-control, .ha-transfer) summary::marker {
   color: var(--green);
 }
-:is(.broker-handoff, .ha-control) summary:hover {
+:is(.broker-handoff, .ha-control, .ha-transfer) summary:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

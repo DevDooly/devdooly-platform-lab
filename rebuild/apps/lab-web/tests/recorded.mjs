@@ -62,6 +62,32 @@ try {
   }
   await modes.nth(2).click();
   const details = cluster.locator('#ha-detail');
+  const dual = cluster.locator('.ha-transfer');
+  await dual.locator('summary').click();
+  const claims = dual.locator('dd');
+  assert.deepEqual(await claims.locator('strong').allTextContents(), [
+    '커밋 2 / 3',
+    '커밋 3 / 3',
+    '커밋 3 / 3',
+  ]);
+  for (const [i, [g, n, remaining]] of [
+    [2, 3, 1],
+    [3, 2, 0],
+    [3, 3, 0],
+  ].entries()) {
+    const content = await claims.nth(i).innerText();
+    assert.ok(
+      content.includes('워커 ' + g + '세대 · 브로커 ' + n + '대') &&
+        content.includes('미처리 ' + remaining + '건'),
+    );
+  }
+  assert.equal(await dual.locator('a[href$="kafka-ha-handoff.json"]').count(), 1);
+  for (const width of [320, 390, 600, 715, 716, 768, 1440]) {
+    await page.setViewportSize({ width, height: 930 });
+    assert.ok(await dual.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  }
+  await dual.locator('summary').click();
+  console.log('Verified the prior standby completed the pending offset while the data leader stayed down.');
   const controller = cluster.locator('.ha-control');
   for (const [n, [nodes, position]] of [
     [2, '2 / 2'],

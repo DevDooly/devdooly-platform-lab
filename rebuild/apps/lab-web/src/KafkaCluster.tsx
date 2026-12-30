@@ -1,3 +1,4 @@
+import handoff from '../../../docs/evidence/kafka-ha-handoff.json';
 import disk from '../../../docs/evidence/kafka-ha-replacement.json';
 import durability from '../../../docs/evidence/kafka-ha-durability.json';
 import { useState } from 'react';
@@ -256,6 +257,52 @@ export default function KafkaCluster() {
         <a href={repo + '/docs/evidence/kafka-ha-replacement.json'}>빈 볼륨 복구</a>
         <a href={repo + '/docs/evidence/kafka-ha-baseline.json'}>기준 실행 원본</a>
       </p>
+      <details className="ha-transfer">
+        <summary>작업 리더와 처리 워커가 함께 멈추면 누가 마무리할까?</summary>
+        <p>
+          세 번째 작업의 판정 1,000건이 DB에 저장됐지만 메시지 한 건이 아직 처리 대기 중이었습니다. 작업 리더{' '}
+          {handoff.target}번과 처리 워커를 차례로 강제 종료했습니다.
+        </p>
+        <dl className="ha-transfer-stages">
+          {(
+            [
+              ['종료 직전', handoff.before, handoff.originalGeneration],
+              ['대기 워커 인계 후', handoff.whileDown, handoff.finalGeneration],
+              ['브로커 복귀 후', handoff.recovered, handoff.finalGeneration],
+            ] as const
+          ).map(([label, state, generation]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <strong>
+                  커밋 {state.position.committed} / {state.position.end}
+                </strong>
+                <span>
+                  워커 {generation}세대 · 브로커 {state.brokers.length}대
+                </span>
+                <span>
+                  작업 리더 {state.data.leader}번 · 미처리 {state.position.lag}건
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          처리 워커 종료 요청 후 {handoff.promotedAfterMs.toLocaleString('ko-KR')}ms에 대기 워커가 처리 권한을
+          받았습니다. 브로커 종료 절차를 시작한 뒤 {sec(handoff.workCompletedAfterMs)}에 커밋과 파일 저장을
+          확인했습니다. 이때도 {handoff.target}번은 꺼져 있었습니다.
+        </p>
+        <p>
+          로그 끝은 {handoff.before.position.end}에 머물렀고 판정과 완료 시각이 같았습니다. 기존 파일{' '}
+          {handoff.preservedObjects}개를 그대로 둔 채 결과와 실패 목록을 채웠습니다. 브로커 한 대만 둔
+          실험에서는 대기 워커가 인계 후 재기동을 기다렸습니다.
+        </p>
+        <p className="drill-links">
+          <a href={repo + '/docs/evidence/kafka-ha-handoff.json'}>브로커 3대 기록</a>
+          <a href={repo + '/docs/evidence/combined-recovery.json'}>브로커 1대 기록</a>
+          <a href={repo + '/tests/integration/ha/handoff.mjs'}>인계 검증 코드</a>
+        </p>
+      </details>
       <details className="ha-control">
         <summary>KRaft 리더가 멈춘 동안 메타데이터를 변경할 수 있었을까?</summary>
         <p>

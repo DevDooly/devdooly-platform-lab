@@ -84,6 +84,42 @@ for (const [name, corrupt] of [
     },
   ],
   [
+    'work had already been acknowledged before killing the worker',
+    (r) => {
+      r.handoff.before.position = { committed: 3, end: 3, lag: 0 };
+    },
+  ],
+  [
+    'worker remained in the same generation',
+    (r) => {
+      r.handoff.finalGeneration = 2;
+    },
+  ],
+  [
+    'completion only observed after restart',
+    (r) => {
+      r.handoff.whileDown = r.handoff.recovered;
+    },
+  ],
+  [
+    'replay appended the pending message again',
+    (r) => {
+      r.handoff.whileDown.position = { committed: 4, end: 4, lag: 0 };
+    },
+  ],
+  [
+    'changed outcome timestamps',
+    (r) => {
+      r.handoff.sameCompletionTimestamps = false;
+    },
+  ],
+  [
+    'missing existing file',
+    (r) => {
+      r.handoff.preservedObjects--;
+    },
+  ],
+  [
     'different log with the same count',
     (r) => {
       r.durability.logSha256 = '0'.repeat(64);

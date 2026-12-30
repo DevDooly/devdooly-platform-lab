@@ -27,8 +27,9 @@
 - [x] [작업·소비 위치 리더 중단 중 작업 완료와 복귀 후 복제본 재동기화](evidence/kafka-ha-failover.json)
 - [x] [KRaft 리더 재선출과 메타데이터 복구, 동기화 수 미달 시 쓰기 차단과 보류 작업 재개](evidence/kafka-ha-durability.json)
 - [x] [기존 볼륨 접근 없이 빈 저장소에서 누락된 복제본을 재구축하고 새 리더로 읽기·쓰기](evidence/kafka-ha-replacement.json)
+- [x] [DB 저장 뒤 작업 리더와 처리 워커 강제 종료, 브로커 복귀 전 대기 워커의 처리 확인](evidence/kafka-ha-handoff.json)
 
-[실험 네 가지와 측정 기준](../tests/integration/ha/README.md) · [검증 워크플로](../../.github/workflows/rebuild-kafka-ha.yml) · [복구 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+[실험 다섯 가지와 측정 기준](../tests/integration/ha/README.md) · [검증 워크플로](../../.github/workflows/rebuild-kafka-ha.yml) · [복구 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
 브로커와 컨트롤러는 한 Docker 호스트에 있다. 이 결과는 해당 환경에서의 프로세스 장애와 한 복제본의 저장소 교체에 한정한다.
 

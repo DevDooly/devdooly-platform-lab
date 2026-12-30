@@ -59,6 +59,8 @@ jobs:
         run: node tests/integration/ha/durability.mjs > "$RUNNER_TEMP/kafka-ha/durability.json"
       - name: Rebuild the missing replica onto a blank volume and read from the replacement
         run: node tests/integration/ha/replacement.mjs > "$RUNNER_TEMP/kafka-ha/replacement.json"
+      - name: Lose the work leader and active JVM between database and offset commits
+        run: node tests/integration/ha/handoff.mjs > "$RUNNER_TEMP/kafka-ha/handoff.json"
       - name: Verify the JAR and all public reports
         run: |
           node tests/integration/ha/verify.mjs "$RUNNER_TEMP/kafka-ha"

@@ -22,6 +22,8 @@
 
 [빈 볼륨 복구](docs/evidence/kafka-ha-replacement.json)는 `node tests/integration/ha/replacement.mjs`로 실행한다. 중단된 원래 브로커를 켜지 않고 새 로그 디렉터리를 만든 뒤, 살아 있는 복제본에서 이전 메시지를 복구한다. [공개 실험실](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **빈 볼륨**을 선택하면 기존 기록 복구와 새 리더의 쓰기를 구분할 수 있다.
 
+[리더와 처리 워커 동시 장애](docs/evidence/kafka-ha-handoff.json)는 `node tests/integration/ha/handoff.mjs`로 재현한다. DB가 판정을 확정한 시점에 작업 리더와 처리 JVM을 차례로 종료한다. 브로커를 다시 켜기 전에 대기 워커가 마지막 메시지 한 건을 처리하고, 로그 끝과 기존 판정·완료 시각을 유지하는지 확인한다.
+
 ## 두 워커로 장애 복구 확인하기
 
 [공개 실험 기록](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [실측 JSON](docs/evidence/worker-recovery.json) · [설계 근거](docs/adr/0002-worker.md)

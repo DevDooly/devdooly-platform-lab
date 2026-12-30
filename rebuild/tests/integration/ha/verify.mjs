@@ -4,13 +4,13 @@ import { join, resolve } from 'node:path';
 
 const full = [1, 2, 3];
 const voters = [101, 102, 103];
-const reports = ['baseline', 'failover', 'durability', 'replacement'];
+const reports = ['baseline', 'failover', 'durability', 'replacement', 'handoff'];
 
 function check(condition) {
   assert.ok(condition, 'Incomplete or inconsistent Kafka evidence');
 }
 
-function state(s, ids, count) {
+function state(s, ids, count, end = count) {
   assert.deepEqual(s.brokers, ids);
   assert.deepEqual(s.voters, voters);
   check(voters.includes(s.controller) && Number.isSafeInteger(s.epoch) && s.epoch > 0);
@@ -21,7 +21,7 @@ function state(s, ids, count) {
     assert.deepEqual(topic.replicaLag, Object.fromEntries(ids.map((n) => [n, 0])));
   }
   if (count === null) assert.equal(s.position, undefined);
-  else assert.deepEqual(s.position, { committed: count, end: count, lag: 0 });
+  else assert.deepEqual(s.position, { committed: count, end, lag: end - count });
 }
 
 function measured(...times) {
@@ -49,7 +49,8 @@ export function verify(bundle, jar) {
     check(item.events === 1024 && item.records === 3 && item.verifiedObjects === 9);
     check(/^[a-f0-9]{64}$/.test(item.logSha256));
     assert.equal(item.logSha256, baseline.logSha256);
-    if (name !== 'baseline') check(item.sameWorkerSession === true && item.sameTopicIds === true);
+    if (name !== 'baseline') check(item.sameTopicIds === true);
+    if (name !== 'baseline' && name !== 'handoff') check(item.sameWorkerSession === true);
   }
   state(baseline.stage, full, 3);
   assert.equal(failover.cases.length, 2);
@@ -125,6 +126,22 @@ export function verify(bundle, jar) {
   state(r.afterWrite, full, 3);
   assert.equal(r.beforeHash, failover.cases[0].whileDownProof.logSha256);
   assert.equal(r.beforeHash, r.rebuiltHash);
+  const h = bundle.handoff;
+  check(h.barrier === 'AFTER_DB_COMMIT' && h.brokerForcedExit === true && h.activeForcedExit === true);
+  check(h.target === h.before.data.leader && h.target !== h.whileDown.data.leader);
+  check(h.standbyReadyBeforeSubmit === true && h.sameStandbyThroughRecovery === true);
+  check(h.originalGeneration === 2 && h.finalGeneration === 3 && h.sameWorkerSession === false);
+  check(h.sameOutcomes === true && h.sameCompletionTimestamps === true && h.preservedObjects === 7);
+  assert.equal(h.beforeHash, h.logSha256);
+  state(h.before, full, 2, 3);
+  state(
+    h.whileDown,
+    full.filter((id) => id !== h.target),
+    3,
+  );
+  state(h.recovered, full, 3);
+  measured(h.promotedAfterMs, h.workCompletedAfterMs, h.fullIsrAfterMs);
+  check(h.promotedAfterMs <= h.workCompletedAfterMs);
 }
 
 if (import.meta.main) {
