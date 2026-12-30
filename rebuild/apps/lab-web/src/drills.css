@@ -1,0 +1,121 @@
+.rehearsal {
+  color: var(--ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  line-height: 1.65;
+}
+.rehearsal .panel-top {
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.rehearsal p {
+  color: var(--dim);
+  margin: 10px 0 0;
+}
+.rehearsal small,
+.rehearsal dt {
+  font-size: 13px;
+  color: var(--dim);
+}
+.drill-steps,
+.drill-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.drill-steps button {
+  background: #fff;
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: left;
+  color: inherit;
+  line-height: 1.5;
+  white-space: normal;
+  cursor: pointer;
+  min-width: 0;
+  height: auto;
+}
+.drill-steps span {
+  color: var(--green);
+  font-weight: 600;
+  font-size: 13px;
+}
+.drill-steps strong {
+  font-size: 16px;
+}
+.drill-steps [data-incident='true'] span {
+  color: #a23820;
+}
+.drill-steps button:hover,
+.drill-steps [aria-pressed='true'] {
+  border-color: var(--green);
+  background: #f0faf7;
+}
+.drill-steps [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.drill-steps [data-incident='true'][aria-pressed='true'] {
+  border-color: #ad4a34;
+  background: #fff5f0;
+  box-shadow: inset 0 0 0 1px #ad4a34;
+}
+.drill-facts {
+  margin: 12px 0;
+  padding: 12px 16px;
+  background: #f5f8f8;
+  border-radius: 8px;
+}
+.drill-facts dd {
+  margin: 0;
+  font-weight: 620;
+}
+.drill-links {
+  display: flex;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+}
+.rehearsal a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 880px) {
+  .drill-steps,
+  .drill-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .drill-steps {
+    gap: 6px;
+  }
+  .drill-steps button {
+    padding: 10px;
+  }
+  .drill-steps strong {
+    font-size: 14px;
+  }
+  .drill-steps small {
+    font-size: 11px;
+  }
+  .drill-steps span {
+    font-size: 12px;
+  }
+  .drill-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .drill-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+}

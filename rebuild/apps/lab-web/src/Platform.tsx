@@ -1,12 +1,14 @@
 import { endpoint, recorded, runLabel, type Snapshot } from './model.ts';
 import { Icon } from './Icon.tsx';
 import WorkerPanel from './WorkerPanel.tsx';
+import Delivery from './Delivery.tsx';
 
 export const stamp = (iso: string) => new Date(iso).toLocaleString('ko-KR', { hour12: false });
 
 export default function Platform({ snapshot }: { snapshot?: Snapshot }) {
   return (
     <div className="platform">
+      {recorded && <Delivery />}
       <WorkerPanel />
       {snapshot && <SavedRuns snapshot={snapshot} />}
     </div>

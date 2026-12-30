@@ -1,0 +1,104 @@
+{
+  "jenkins": {
+    "version": "2.580.3",
+    "jobs": [
+      {
+        "candidate": "A",
+        "number": 1,
+        "result": "SUCCESS"
+      },
+      {
+        "candidate": "wrong-digest",
+        "number": 1,
+        "result": "FAILURE"
+      },
+      {
+        "candidate": "B",
+        "number": 1,
+        "result": "SUCCESS"
+      }
+    ]
+  },
+  "releases": {
+    "A": {
+      "source": "5233534830f80bebcc20cae2e59ad6f1f3dc7c7c",
+      "jarSha256": "fe54eeaf3711d8b041dd45c9863a258aedefa46d70cb59b92c67fbbf06825789",
+      "imageDigest": "sha256:ac9d483da1299c408b8ae282526acfdf657e73daafa98252327d6b62adf91c70",
+      "configDigest": "sha256:810ff9aea0542e03a00f7c2ec2dadb41b24fb128bd0f0ea6a745a21648e416ae"
+    },
+    "B": {
+      "source": "e0b95d22f29e29511548ca1f608088076691212a",
+      "jarSha256": "4036796f14e89472fc36ae057253c31bd7a05cb3f79fb954826077aac1ba1491",
+      "imageDigest": "sha256:a3ee1628b1e25365306997b69f9747419af78afcce2a1f5656eae75acdd438ce",
+      "configDigest": "sha256:7154376c9c873c673392cadc7f8181f7d323843eb73c7393549f0b9291856104"
+    }
+  },
+  "serviceProbe": {
+    "failedSamples": 62,
+    "unknownSamples": 0,
+    "firstFailureToRestoredResponseMs": 66939,
+    "largestSampleGapMs": 1125
+  },
+  "kind": "isolated-k3s-rollout",
+  "schemaVersion": 1,
+  "k3s": "v1.37.4+k3s1",
+  "argoController": "3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910",
+  "stages": [
+    {
+      "step": "deploy",
+      "release": "A",
+      "gitRevision": "9195ef074cb105159b4c722103c0f5962b6f0216",
+      "sync": "Synced",
+      "health": "Healthy",
+      "elapsedMs": 12876,
+      "runtimeDigest": "sha256:ac9d483da1299c408b8ae282526acfdf657e73daafa98252327d6b62adf91c70",
+      "jarSha256": "fe54eeaf3711d8b041dd45c9863a258aedefa46d70cb59b92c67fbbf06825789",
+      "readyEndpoints": 1,
+      "dataSha256": "90c6c919f50404aa8abd52694c5ca6032c32f61da3ce54857e76cbf00c26ad98"
+    },
+    {
+      "step": "upgrade",
+      "release": "B",
+      "gitRevision": "335b2d4e7de99c21ad8f73519e373f763c57a968",
+      "sync": "Synced",
+      "health": "Healthy",
+      "elapsedMs": 9774,
+      "runtimeDigest": "sha256:a3ee1628b1e25365306997b69f9747419af78afcce2a1f5656eae75acdd438ce",
+      "jarSha256": "4036796f14e89472fc36ae057253c31bd7a05cb3f79fb954826077aac1ba1491",
+      "readyEndpoints": 1,
+      "dataSha256": "90c6c919f50404aa8abd52694c5ca6032c32f61da3ce54857e76cbf00c26ad98"
+    },
+    {
+      "step": "bad-readiness",
+      "release": "B",
+      "gitRevision": "b58729dc705ae665427cb75ffeab1cf23cd99cda",
+      "sync": "Synced",
+      "health": "Degraded",
+      "elapsedMs": 62091,
+      "runtimeDigest": "sha256:a3ee1628b1e25365306997b69f9747419af78afcce2a1f5656eae75acdd438ce",
+      "jarSha256": "4036796f14e89472fc36ae057253c31bd7a05cb3f79fb954826077aac1ba1491",
+      "readyEndpoints": 0,
+      "failure": "ProgressDeadlineExceeded"
+    },
+    {
+      "step": "rollback",
+      "release": "A",
+      "gitRevision": "0e69639348f5a86b9e4b19a9194874665c22c442",
+      "sync": "Synced",
+      "health": "Healthy",
+      "elapsedMs": 6674,
+      "runtimeDigest": "sha256:ac9d483da1299c408b8ae282526acfdf657e73daafa98252327d6b62adf91c70",
+      "jarSha256": "fe54eeaf3711d8b041dd45c9863a258aedefa46d70cb59b92c67fbbf06825789",
+      "readyEndpoints": 1,
+      "dataSha256": "90c6c919f50404aa8abd52694c5ca6032c32f61da3ce54857e76cbf00c26ad98"
+    }
+  ],
+  "sameClaim": true,
+  "distinctPods": 4,
+  "sameGitTreeAfterRevert": true,
+  "runs": 3,
+  "events": 1024,
+  "files": 9,
+  "workflowRun": 52724313793,
+  "recordedAt": "2026-12-30T09:51:04.764506+00:00"
+}

@@ -6,6 +6,10 @@
 
 ![로컬 실험실에서 기준 센서 12건을 조회한 화면](docs/lab.png)
 
+## K3s에 배포하고 같은 버전으로 복귀하기
+
+[배포 실험](docs/DELIVERY.md)에서 Jenkins의 지문 검사, Argo CD 자동 동기화, 준비 실패와 Git 복귀를 확인한다. [실제 보고서](docs/evidence/k3s-rollback.json)의 `releases`에서 기준 이미지 A의 지문을 찾고 `stages`의 처음과 마지막 Pod가 사용한 지문과 비교한다. GitHub Pages [플랫폼 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)에서 네 단계를 선택해 당시 상태를 볼 수 있다.
+
 ## 두 워커로 장애 복구 확인하기
 
 [공개 실험 기록](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [실측 JSON](docs/evidence/worker-recovery.json) · [설계 근거](docs/adr/0002-worker.md)
@@ -63,4 +67,4 @@ node lab.mjs
 
 [기존 프로젝트](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)의 개념과 합성 시나리오를 바탕으로 앱을 새로 구현했다. 기존 Maven Wrapper와 웹 의존성 기준, 비교 시험용 합성 JSON 두 개를 유지했다. 기본 실행은 시작 시 세 작업을 한 번 처리한 뒤 조회만 허용한다. 실험용 DB와 파일은 실행 디렉터리의 `.local/`에 보관한다.
 
-API와 상시 워커는 로컬에서 실행한다. GitHub Pages는 합성 데이터와 검증 당시의 기록만 보여 준다. 기존 미니 PC 배포, 관측 게시, Jenkins·Argo CD와 Spark·Iceberg·Trino 실험의 과거 근거는 [원본 분석](docs/ORIGINAL.md)에서 추적한다. 회사 데이터나 내부 처리 코드를 사용하지 않는다.
+API와 상시 워커는 로컬에서 실행할 수 있다. 별도 GitHub 호스팅 러너에서 새 K3s 클러스터에 앱을 배포해 검증한다. GitHub Pages는 합성 데이터와 검증 당시의 기록만 보여 준다. 기존 미니 PC 배포, 관측 게시, Jenkins·Argo CD와 Spark·Iceberg·Trino 실험의 과거 근거는 [원본 분석](docs/ORIGINAL.md)에서 추적한다. 회사 데이터나 내부 처리 코드를 사용하지 않는다.
