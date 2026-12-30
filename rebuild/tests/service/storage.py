@@ -235,13 +235,16 @@ def diagnose(lab):
             pods = resources(lab, i, 'pods')
             for title, pod in pods.items():
                 states = pod['status'].get('containerStatuses', [])
-                print(title, [(s['ready'], s['restartCount'], list(s['state'])) for s in states])
+                print(title, [(s['ready'], s['restartCount'], list(s['state']),
+                              s.get('lastState', {}).get('terminated', {}).get('exitCode')) for s in states])
                 try:
-                    raw = lab.k(i, '-n', NS, 'logs', title, '--tail=80').lower()
+                    raw = lab.k(i, '-n', NS, 'logs', title, '-c', title.split('-')[0], '--tail=160').lower()
                     print('Log categories', [k for k in ('error', 'unavailable', 'timeout', 'fatal', 'denied',
                           'sst', 'ist received', 'primary', 'synced', 'unknown variable', 'failed', 'recover',
                           'ready for connections', 'address already', 'unknown host', 'missing', 'refused',
-                          'lostlease', 'flyway', 'standby', 'active generation', 'exception', 'retry') if k in raw])
+                          'unable to access jarfile', 'sockettimeout', 'timed out', 'started lab',
+                          'connection refused', 'outofmemory', 'invalid', 'accessdenied', 'unknownhost',
+                          'caused by', 'lostlease', 'flyway', 'standby', 'active generation', 'exception', 'retry') if k in raw])
                 except Exception:
                     pass
             break

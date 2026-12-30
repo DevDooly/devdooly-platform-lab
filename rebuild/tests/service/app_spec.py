@@ -59,10 +59,17 @@ def build(lab):
     jar_sha = hashlib.sha256(JAR.read_bytes()).hexdigest()
     work = lab.root / 'build'
     work.mkdir()
-    shutil.copyfile(JAR, work / 'lab.jar')
+    # Lab.setup sets umask 077 to protect SSH material. Only the public JAR
+    # must also be readable by the unprivileged workload UID after Docker COPY.
+    target = work / 'lab.jar'
+    shutil.copyfile(JAR, target)
+    target.chmod(0o644)
     shutil.copyfile('tests/delivery/Dockerfile', work / 'Dockerfile')
     run('docker', 'build', '--network=none', '--build-arg', 'REVISION=' + os.environ['SOURCE'],
         '--build-arg', 'JAR_SHA=' + jar_sha, '-t', APP, str(work), timeout=240)
+    runtime_sha = run('docker', 'run', '--rm', '--network=none', '--user=999:999',
+                      '--entrypoint', 'sha256sum', APP, '/app/lab.jar').split()[0]
+    check(runtime_sha == jar_sha, 'Runtime UID cannot read the expected JAR')
     return {'jarSha256': jar_sha, 'imageConfig': install_image(lab, APP)}
 
 
