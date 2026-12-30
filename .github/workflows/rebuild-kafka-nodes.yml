@@ -5,13 +5,17 @@ on:
     paths:
       - '.github/workflows/rebuild-kafka-nodes.yml'
       - 'rebuild/tests/nodes/**'
+      - 'rebuild/tests/integration/fixture.mjs'
+      - 'rebuild/tests/integration/ha/**'
+      - 'rebuild/apps/api/src/main/java/**'
+      - 'rebuild/lab.mjs'
 permissions:
   contents: read
 jobs:
   nodes:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 32
     env:
       SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
     defaults:
@@ -23,11 +27,22 @@ jobs:
           ref: ${{ env.SOURCE }}
           persist-credentials: false
           sparse-checkout: rebuild
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+      - name: Test the generated resources and build the worker and API
+        run: |
+          python3 -B -m unittest discover -s tests/nodes -v
+          node lab.mjs build
       - name: Check out the tested revision and verify the isolated guest environment
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE"
           bash tests/nodes/prepare.sh
-      - name: Boot three Linux guests, cut one server and verify the surviving quorum and rejoin
+      - name: Verify server loss, distributed Kafka placement and application data
         run: python3 -u tests/nodes/cluster.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

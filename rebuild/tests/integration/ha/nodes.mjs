@@ -254,6 +254,18 @@ export function createCluster({ create, image, dir, until, docker, label }) {
     );
   }
   for (const n of [...controllers, ...brokers]) nodes.set(n, provisionNode(n));
+  return {
+    ha: {
+      ...replicatedClient(dir, cluster, until),
+      ...faultControl(nodes, docker, image, label, cluster, provisionNode, until),
+    },
+  };
+}
+
+// The K3s VM trial owns its own processes. It can use the same loopback client
+// and assertions without acquiring any Docker fault controls or arbitrary endpoints.
+export function replicatedClient(dir, cluster, until) {
+  assert.match(cluster, /^[a-zA-Z0-9_-]{22}$/);
   const { compile, probe } = observer(dir, cluster);
   async function prepare() {
     await compile();
@@ -267,13 +279,5 @@ export function createCluster({ create, image, dir, until, docker, label }) {
       return true;
     });
   }
-  return {
-    ha: {
-      bootstrap,
-      prepare,
-      probe,
-      cluster,
-      ...faultControl(nodes, docker, image, label, cluster, provisionNode, until),
-    },
-  };
+  return { bootstrap, prepare, probe, cluster };
 }
