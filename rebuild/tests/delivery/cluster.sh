@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 # This lab owns a brand new VM. Never use a desktop kubeconfig or an existing server.
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && ${RUNNER_OS:-} == Linux ]]
 [[ $(uname -m) == x86_64 && -z ${KUBECONFIG:-} && ! -e /usr/local/bin/k3s ]]
@@ -50,7 +50,16 @@ done
 k create namespace argocd
 k create namespace recovery-lab
 k -n argocd apply --server-side -f core.yaml
-k wait --for=condition=Established crd/applications.argoproj.io crd/appprojects.argoproj.io --timeout=60s
+# A freshly applied CRD can have a null status.conditions before the API server establishes it.
+established() {
+  k get crd applications.argoproj.io appprojects.argoproj.io -o json |
+    jq -e '.items | length == 2 and all(.[]; any(.status.conditions[]?; .type == "Established" and .status == "True"))' >/dev/null
+}
+for attempt in {1..30}; do
+  if established; then break; fi
+  sleep 2
+done
+established
 k -n argocd rollout status deployment/argocd-redis --timeout=180s
 k -n argocd rollout status deployment/argocd-repo-server --timeout=180s
 k -n argocd rollout status statefulset/argocd-application-controller --timeout=180s
