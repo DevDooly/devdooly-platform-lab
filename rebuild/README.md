@@ -36,6 +36,10 @@ node tests/integration/live.mjs
 
 [복원 절차](tests/integration/RESTORE.md) · [복원 결과](docs/evidence/batch-restore.json)
 
+## 같은 원본을 Spark SQL로 다시 판정하기
+
+[분석 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis)에서 파일 병합 전후와 과거 시점의 조회 결과를 비교한다. [로컬 재현 절차](tests/lakehouse/README.md)는 Java와 Spark의 1,024행을 대조하고, 별도 Iceberg 저장소에 쓴 결과를 Trino로 검증한다.
+
 ## 기본 실행
 
 JDK 21과 Node.js 24를 준비하고 이 문서가 있는 디렉터리에서 실행한다. 첫 빌드는 npm과 Maven 의존성을 받는다.

@@ -15,6 +15,7 @@
 - [x] [완료 작업의 DB와 객체 백업·복원](evidence/batch-restore.json) 후 시각, 판정, 파일 지문 대조
 - [x] [실제 Jenkins 검증과 K3s·Argo CD 롤백](DELIVERY.md) 후 소스·이미지·JAR·저장 결과 대조
 - [x] [Kafka 브로커 중단 시 재시도, 로그와 소비 위치를 포함한 별도 환경 복원](../tests/integration/KAFKA.md)
+- [x] [독립 Spark SQL 대조, Iceberg 병합·만료와 Trino 시점별 조회](../tests/lakehouse/README.md)
 
 ## 단계별 판단 기준
 
@@ -23,7 +24,7 @@
 | 1. 독립 worker ✓ | API 재기동과 무관하게 작업을 처리하고, 처리 중 중단 지점을 관측한다. | 별도 DB 접수·dispatch·export 상태와 슬롯을 둔다. 두 worker의 소유권 충돌, DB 커밋 전후와 파일 두 개 사이의 실제 프로세스 강제 종료를 격리 실험으로 재현한다. |
 | 2. 관측 ✓ | 조회 가능한 마지막 결과와 현재 worker 상태를 구분한다. | heartbeat, Kafka lag, 저장 확인 시각, 관측 실패와 데이터 만료를 구분한다. 운영 주소·관리자 응답·자격증명 노출은 회귀 시험으로 차단한다. |
 | 3. 배포와 복구 ✓ | 검증된 소스와 배포한 이미지가 같은지 증명한다. | 격리 환경의 Jenkins·Actions 검증, 이미지 digest와 Argo CD의 K3s 배포, 실패 차단과 롤백, DB·객체·Kafka의 정지 백업과 별도 환경 복원 전후를 대조한다. |
-| 4. 분석 계층 | 같은 입력을 배치 처리해 Java 판정과 대조한다. | 별도 warehouse에서 Spark → Iceberg → Trino를 연결한다. 판정 7·3·2, compaction 전후 행, 과거 시점 조회와 공유 파일 보존을 다시 검증한다. |
+| 4. 분석 계층 ✓ | 같은 입력을 배치 처리해 Java 판정과 대조한다. | 별도 warehouse에서 Spark → Iceberg → Trino를 연결한다. 판정 7·3·2, compaction 전후 행, 과거 시점 조회와 공유 파일 보존을 다시 검증한다. |
 | 5. 학습 공개 | 구현·실험·측정의 범위를 누구나 확인하도록 한다. | 공개용 읽기 전용 관측본과 기술별 실습을 만든다. JMH는 고정 입력·독립 기대값과 함께 비교하고 결과에 측정 환경을 붙인다. |
 
 각 단계의 확인 범위는 [검증 기록](VALIDATION.md)에 남긴다. 기존 서비스는 유지하고 새 구현은 `rebuild/`에서 관리한다. 실험은 로컬 Docker와 일회용 GitHub 호스팅 러너에서 수행한다. 기존 미니 PC의 운영 배포와 새 구현의 검증 이력을 구분한다.
