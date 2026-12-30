@@ -54,6 +54,17 @@ class LabTest {
         assertThat(request("POST", "/api/worker/observation").statusCode()).isEqualTo(405);
     }
 
+    @Test void releaseRequiresBothFullRevisionAndImageDigest() {
+        String revision = "0123456789abcdef".repeat(2) + "00000000";
+        String digest = "sha256:" + "ad".repeat(32);
+        assertThat(ReadApi.validatedDigest(revision, digest)).isEqualTo(digest);
+        assertThat(ReadApi.validatedDigest(revision.substring(0, 7), digest)).isNull();
+        assertThat(ReadApi.validatedDigest("unknown", digest)).isNull();
+        for (String malformed : new String[]{"", "latest", "registry/app@" + digest, digest + "x", digest + "\n"}) {
+            assertThat(ReadApi.validatedDigest(revision, malformed)).isNull();
+        }
+    }
+
     @Test void mixedStorageModesAreRejected() {
         Lab.verifyMode(true, "integration", "MariaDB");
         Lab.verifyMode(false, "local", "H2");

@@ -1,0 +1,57 @@
+name: Rehearse K3s delivery
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/rebuild-delivery.yml'
+      - 'rebuild/tests/delivery/**'
+      - 'rebuild/gitops/**'
+      - 'rebuild/apps/api/src/main/java/io/github/devdooly/lab/ReadApi.java'
+permissions:
+  contents: read
+jobs:
+  delivery:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    env:
+      BASE_REVISION: '5233534830f80bebcc20cae2e59ad6f1f3dc7c7c'
+      CANDIDATE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.CANDIDATE_REVISION }}
+          persist-credentials: false
+          sparse-checkout: rebuild
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.BASE_REVISION }}
+          path: previous
+          persist-credentials: false
+          sparse-checkout: rebuild
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+      - name: Build and verify A and B from their own source trees
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_REVISION"
+          test "$(git -C previous rev-parse HEAD)" = "$BASE_REVISION"
+          (cd previous/rebuild && node lab.mjs build)
+          (cd rebuild && node lab.mjs build)
+      - name: Run the isolated Jenkins release checks and build immutable images
+        run: python3 rebuild/tests/delivery/images.py
+      - name: Start a disposable single-node K3s and Argo CD Core
+        run: bash rebuild/tests/delivery/cluster.sh
+      - name: Verify Git sync, readiness failure, rollback and durable data
+        run: python3 rebuild/tests/delivery/rehearse.py
+      - name: Save the public report only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: delivery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verified-delivery.json
+          if-no-files-found: error
+          retention-days: 14

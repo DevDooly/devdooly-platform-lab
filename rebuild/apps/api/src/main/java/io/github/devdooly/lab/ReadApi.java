@@ -19,13 +19,15 @@ class ReadApi {
     private final JdbcTemplate db;
     private final String mode;
     private final String revision;
+    private final String imageDigest;
     private final Instant started;
     private final WorkQueue queue;
     private final boolean workerMode;
 
     ReadApi(RunLedger ledger, Clock clock, JdbcTemplate db, WorkQueue queue,
             @Value("${lab.role:batch}") String role, @Value("${lab.mode}") String mode,
-            @Value("${lab.source-commit}") String revision) {
+            @Value("${lab.source-commit}") String revision,
+            @Value("${lab.image-digest:}") String declaredDigest) {
         this.queue = queue;
         this.workerMode = role.equals("api");
         this.ledger = ledger;
@@ -33,7 +35,13 @@ class ReadApi {
         this.db = db;
         this.mode = mode;
         this.revision = revision.matches("[a-f0-9]{7,40}") ? revision : "unknown";
+        this.imageDigest = validatedDigest(this.revision, declaredDigest);
         started = clock.instant();
+    }
+
+    // The manifest declares the digest. The delivery test checks it against the registry and running Pod.
+    static String validatedDigest(String revision, String digest) {
+        return revision.matches("[a-f0-9]{40}") && digest.matches("sha256:[a-f0-9]{64}") ? digest : null;
     }
 
     record Series(String eventTime, String sensorId, Double value) {}
@@ -121,8 +129,8 @@ class ReadApi {
         item.put("service", "api");
         item.put("version", "0.2.0");
         item.put("sourceCommit", revision);
-        item.put("imageDigest", null);
-        item.put("deploymentStatus", "LOCAL_RUNTIME");
+        item.put("imageDigest", imageDigest);
+        item.put("deploymentStatus", imageDigest == null ? "LOCAL_RUNTIME" : "DIGEST_DECLARED");
         item.put("startedAt", started);
         return Map.of("items", List.of(item), "observedAt", clock.instant());
     }
