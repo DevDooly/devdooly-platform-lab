@@ -28,7 +28,12 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 </details>
 
-**[브로커와 처리 워커가 함께 멈춘 경우](rebuild/tests/integration/COMBINED.md)**도 확인했습니다. DB 커밋 직후 Kafka와 처리 JVM을 차례로 강제 종료했습니다. 대기 워커는 브로커가 꺼진 동안 621ms 만에 처리 권한을 이어받았습니다. Kafka 재기동 후 추가 발행 없이 남은 메시지 한 건을 처리했습니다. [측정 조건과 원문](rebuild/docs/evidence/combined-recovery.json)
+**DB에 저장한 직후 작업 리더와 처리 워커가 함께 멈추면** 두 구성 모두 대기 워커가 처리 권한을 넘겨받았습니다. 차이는 마지막 메시지를 언제 처리할 수 있었는지입니다.
+
+| 설정 | 리더가 꺼져 있는 동안 | 최종 확인 |
+| --- | --- | --- |
+| [브로커 1대](rebuild/tests/integration/COMBINED.md) | 대기 워커가 재시도하며 기다렸습니다. | 재기동 뒤 소비 위치 3/3 · [원본](rebuild/docs/evidence/combined-recovery.json) |
+| [브로커 3대](rebuild/tests/integration/ha/handoff.mjs) | 남은 두 대에서 소비 위치가 **2/3 → 3/3**으로 전진했습니다. | 재기동 전에 판정 1,024건과 파일 9개 대조 · [원본](rebuild/docs/evidence/kafka-ha-handoff.json) |
 
 배포와 복구는 전용 단일 노드와 일회용 저장소에서 검증했습니다. 운영 미니 PC의 상태와 원본 프로젝트의 과거 결과는 [원본 분석](rebuild/docs/ORIGINAL.md)에서 구분합니다.
 

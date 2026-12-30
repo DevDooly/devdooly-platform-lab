@@ -69,6 +69,8 @@ Get-FileHash -Algorithm SHA256 -Path .local/objects/synthetic-v1-seed-42/*
 
 **빈 볼륨**에서 기존 볼륨 격리, 새 볼륨 복구, 새 리더 쓰기를 순서대로 선택한다. `node tests/integration/ha/replacement.mjs`를 실행하고 [실측 원본](evidence/kafka-ha-replacement.json)의 `beforeHash`와 `rebuiltHash`를 대조한다. 살아 있는 복제본에서 로그를 받아오는 경우다.
 
+**작업 리더와 처리 워커가 함께 멈추면 누가 마무리할까?** 항목을 펼친다. 대기 워커가 이어받아 처리한 뒤 브로커 수가 2대인 상태에서 커밋 3/3을 확인한다. [브로커 3대](evidence/kafka-ha-handoff.json)와 [브로커 1대](evidence/combined-recovery.json)의 차이는 재기동 전에 남은 처리를 끝낼 수 있는지다.
+
 같은 화면의 **Kafka 중단과 소비 위치 복원**에서 브로커 중단과 재처리 완료를 비교한다. 미관측과 0의 차이를 확인한다. [격리 재현 절차](../tests/integration/KAFKA.md)를 따라 `node tests/integration/kafka-recovery.mjs`를 실행한다. 최종 3/3을 보기 전에 `beforeStop`과 `beforeWorker`가 모두 2/3인지 확인한다.
 
 ## 8. SQL과 저장 파일 확인하기
