@@ -42,11 +42,15 @@ for attempt in {1..75}; do
   sleep 2
 done
 k wait --for=condition=Ready node --all --timeout=120s
-k rollout status -n kube-system deployment/coredns --timeout=120s
-k rollout status -n kube-system deployment/local-path-provisioner --timeout=120s
+# Node Ready may precede the K3s add-on controller creating these Deployments.
+for addon in coredns local-path-provisioner; do
+  k wait -n kube-system --for=create "deployment/$addon" --timeout=120s
+  k rollout status -n kube-system "deployment/$addon" --timeout=120s
+done
 k create namespace argocd
 k create namespace recovery-lab
 k -n argocd apply --server-side -f core.yaml
+k wait --for=condition=Established crd/applications.argoproj.io crd/appprojects.argoproj.io --timeout=60s
 k -n argocd rollout status deployment/argocd-redis --timeout=180s
 k -n argocd rollout status deployment/argocd-repo-server --timeout=180s
 k -n argocd rollout status statefulset/argocd-application-controller --timeout=180s
