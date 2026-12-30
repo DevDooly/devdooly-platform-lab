@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import time
+from threading import Event, Thread
 
 from desired import DesiredState
 from images import ENDPOINT, REPO, require, run, runner
@@ -134,9 +135,58 @@ def hashes(name, files):
     return [line.split()[0] for line in output.splitlines()]
 
 
+SERVICE = f"/api/v1/namespaces/{NS}/services/http:{APP}:http/proxy/api/"
+
+
 def api(path):
-    url = f"/api/v1/namespaces/{NS}/services/http:{APP}:http/proxy/api/{path}"
-    return json.loads(k("get", "--raw", url))
+    return json.loads(k("get", "--raw", SERVICE + path))
+
+
+class Availability:
+    """Sample the service, not the Pod, from the last healthy B to the first healthy A."""
+
+    def __init__(self, releases):
+        self.source = {release["source"]: label for label, release in releases.items()}
+        self.rows = []
+        self.stop = Event()
+        self.thread = Thread(target=self.collect, daemon=True)
+
+    def sample(self):
+        try:
+            result = subprocess.run([*K, "get", "--raw", SERVICE + "platform/releases"],
+                                    capture_output=True, timeout=3, text=True)
+            if result.returncode:
+                # Do not interpret an admin permission or client error as application downtime.
+                if any(error in result.stderr for error in
+                       ("ServiceUnavailable", "no endpoints available", "connection refused", "BadGateway")):
+                    return "unavailable"
+                return "unknown"
+            return self.source[json.loads(result.stdout)["items"][0]["sourceCommit"]]
+        except (subprocess.TimeoutExpired, IndexError, KeyError, ValueError):
+            return "unknown"
+
+    def collect(self):
+        while not self.stop.is_set():
+            outcome = self.sample()
+            self.rows.append((time.monotonic(), outcome))
+            if outcome == "A":
+                return
+            self.stop.wait(1)
+
+    def start(self):
+        require(self.sample() == "B", "Expected B before failure")
+        self.rows.append((time.monotonic(), "B"))
+        self.thread.start()
+
+    def finish(self):
+        self.thread.join(timeout=8)
+        self.stop.set()
+        down = [ts for ts, state in self.rows if state == "unavailable"]
+        require(down and self.rows[-1][1] == "A", "Service outage or recovery not observed")
+        return {"failedSamples": len(down),
+                "unknownSamples": sum(state == "unknown" for _, state in self.rows),
+                "firstFailureToRestoredResponseMs": round((self.rows[-1][0] - down[0]) * 1000),
+                "largestSampleGapMs": round(1000 * max(b[0] - a[0] for a, b in zip(self.rows, self.rows[1:])))}
 
 
 def verify_data(name, release, candidate):
@@ -180,6 +230,7 @@ def rehearse():
     controller = get("statefulset", "argocd-application-controller", ns=ARGO)
     image = controller["spec"]["template"]["spec"]["containers"][0]["image"]
     require(image.startswith("quay.io/argoproj/argocd:v3.6.7@sha256:"), "Unexpected Argo controller")
+    probe = Availability(releases)
     state = DesiredState(tmp)
     seen = set()
     stages = []
@@ -187,6 +238,8 @@ def rehearse():
     with state.serve(address, node[0]["spec"]["podCIDR"]) as url:
         for step, label in (("deploy", "A"), ("upgrade", "B"), ("bad-readiness", "B"), ("rollback", "A")):
             broken = step == "bad-readiness"
+            if broken:
+                probe.start()
             if step == "rollback":
                 revision = state.rollback(*(s["gitRevision"] for s in stages))
             else:
@@ -205,6 +258,7 @@ def rehearse():
                 report["dataSha256"] = observed[1]
             stages.append({"step": step, "release": label, **report})
             print("Verified", step, report["health"], flush=True)
+    evidence["serviceProbe"] = probe.finish()
     evidence.update({"kind": "isolated-k3s-rollout", "schemaVersion": 1, "k3s": version,
                      "argoController": image.split(":v")[-1], "stages": stages,
                      "sameClaim": True, "distinctPods": len(seen), "sameGitTreeAfterRevert": True,
