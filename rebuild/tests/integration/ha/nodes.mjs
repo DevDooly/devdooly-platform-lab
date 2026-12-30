@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { controlBroker } from '../broker.mjs';
 import { randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { delimiter, join } from 'node:path';
@@ -63,7 +64,7 @@ function properties(id, controller) {
 
 // An independent Admin client uses exactly the Kafka libraries packaged in the tested JAR.
 // Never pass the DB / bucket credentials, JVM tool overrides or raw command output to reports.
-function observer(dir) {
+function observer(dir, cluster) {
   const env = {};
   for (const name of ['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'LANG']) {
     if (process.env[name]) env[name] = process.env[name];
@@ -88,7 +89,16 @@ function observer(dir) {
     );
   }
   async function probe(command = 'status') {
-    const args = ['-Xmx160m', '-XX:ActiveProcessorCount=2', '-cp', cp, 'HaProbe', bootstrap, command];
+    const args = [
+      '-Xmx160m',
+      '-XX:ActiveProcessorCount=2',
+      '-cp',
+      cp,
+      'HaProbe',
+      bootstrap,
+      command,
+      cluster,
+    ];
     const { stdout } = await run('java', args, options).catch((error) => {
       const reason = /LAB_HA_ERROR ([a-zA-Z0-9.$]+)/.exec(error.stderr)?.[1] ?? 'probe unavailable';
       throw new Error(command + ': ' + reason);
@@ -117,14 +127,63 @@ export function verifyTopology(state, cluster, available = brokers) {
   assert.notEqual(state.data.id, state.offsets.id);
 }
 
-export function createCluster({ create, image, dir, until }) {
+// Never accept container names, volume paths or Docker addresses from a caller.
+function faultControl(nodes, docker, image, label, cluster) {
+  const interrupted = new Map();
+  function node(n) {
+    assert.ok(nodes.has(n), 'Unknown node');
+    const id = nodes.get(n);
+    return {
+      id,
+      control: controlBroker({ id, cluster, docker, label, image, idle: () => false }),
+    };
+  }
+  function directory(n) {
+    const { id } = node(n);
+    const lines = docker(['exec', id, 'cat', storage + '/meta.properties']).split(/\r?\n/);
+    assert.ok(lines.includes('cluster.id=' + cluster) && lines.includes('node.id=' + n));
+    const entry = lines.find((s) => s.startsWith('directory.id='));
+    assert.match(entry, /^directory\.id=[a-zA-Z0-9_-]{22}$/);
+    return entry;
+  }
+  function crash(n) {
+    assert.ok(!interrupted.has(n), 'Already interrupted');
+    const prior = directory(n);
+    const { control } = node(n);
+    const started = performance.now();
+    control.crash();
+    interrupted.set(n, prior);
+    return started;
+  }
+  function down(n) {
+    assert.ok(interrupted.has(n));
+    const { id } = node(n);
+    const state = JSON.parse(docker(['inspect', '--type', 'container', '--format', '{{json .State}}', id]));
+    assert.equal(state.Status, 'exited');
+    assert.equal(state.ExitCode, 137);
+    assert.equal(state.OOMKilled, false);
+  }
+  function restart(n) {
+    down(n);
+    const { control } = node(n);
+    const started = performance.now();
+    control.restart();
+    assert.equal(directory(n), interrupted.get(n), 'Restored a different log directory');
+    interrupted.delete(n);
+    return started;
+  }
+  return { crash, down, restart };
+}
+
+export function createCluster({ create, image, dir, until, docker, label }) {
+  const nodes = new Map();
   const cluster = uuid();
   const voters = controllers.map((n) => n + '@' + control(n) + ':' + uuid()).join(',');
   for (const n of [...controllers, ...brokers]) {
     const ctrl = controllers.includes(n);
     const alias = (ctrl ? 'control' : 'broker') + n;
     const port = ctrl ? null : brokerPorts[n - 1] + ':19092';
-    create(
+    const id = create(
       alias,
       port,
       {
@@ -138,8 +197,9 @@ export function createCluster({ create, image, dir, until }) {
       image,
       ['-ec', start],
     );
+    nodes.set(n, id);
   }
-  const { compile, probe } = observer(dir);
+  const { compile, probe } = observer(dir, cluster);
   async function prepare() {
     await compile();
     const result = await probe('init');
@@ -152,5 +212,7 @@ export function createCluster({ create, image, dir, until }) {
       return true;
     });
   }
-  return { ha: { bootstrap, prepare, probe, cluster } };
+  return {
+    ha: { bootstrap, prepare, probe, cluster, ...faultControl(nodes, docker, image, label, cluster) },
+  };
 }

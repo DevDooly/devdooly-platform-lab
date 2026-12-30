@@ -47,3 +47,49 @@
     font-size: 12px;
   }
 }
+
+.ha-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ha-modes button {
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: #43585d;
+  border-bottom: 3px solid transparent;
+}
+.ha-modes button[aria-pressed='true'] {
+  color: var(--green);
+  border-color: var(--green);
+}
+.ha-modes button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ha-steps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0;
+}
+@media (max-width: 520px) {
+  .ha-steps button {
+    padding: 9px 5px;
+    text-align: center;
+  }
+  .ha-steps span,
+  .ha-steps small {
+    font-size: 11px;
+  }
+  .ha-steps strong {
+    font-size: 13px;
+  }
+  .ha-modes {
+    gap: 4px 12px;
+  }
+  .ha-modes button {
+    font-size: 13px;
+  }
+}

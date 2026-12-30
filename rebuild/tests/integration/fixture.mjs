@@ -142,7 +142,7 @@ async function provision(kafkaBackup, multiBroker) {
   assert.match(created, /^[a-f0-9]{64}$/);
   network = created;
   const kafka = multiBroker
-    ? createCluster({ create, image: images.kafka, dir, until })
+    ? createCluster({ create, image: images.kafka, dir, until, docker, label })
     : singleBroker(kafkaBackup);
   if (multiBroker) jvmEnv.LAB_KAFKA_BOOTSTRAP = kafka.ha.bootstrap;
   const db = create('db', '13306:3306', {

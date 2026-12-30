@@ -31,11 +31,37 @@ try {
     JSON.parse(await readFile(resolve(dist, link.slice(base.length)), 'utf8'));
   }
   const cluster = page.locator('.kafka-ha');
-  await cluster.getByRole('heading', { name: 'Kafka 복제 상태' }).waitFor();
-  assert.equal(await cluster.locator('.ha-nodes [data-leader=true]').count(), 2);
-  assert.equal(await cluster.locator('.ha-nodes [data-offline=true]').count(), 0);
-  assert.equal(await cluster.locator('.drill-facts dd').first().innerText(), '3 / 3');
+  await cluster.getByRole('heading', { name: 'Kafka 리더가 멈추면' }).waitFor();
+  const modes = cluster.getByRole('group', { name: '장애 대상' }).getByRole('button');
+  const steps = cluster.locator('[aria-controls="ha-detail"]');
+  assert.equal(await modes.count(), 2);
+  for (const scenario of [0, 1]) {
+    await modes.nth(scenario).click();
+    assert.equal(await steps.nth(1).getAttribute('aria-pressed'), 'true');
+    const offline = cluster.locator('.ha-nodes thead [data-offline=true]');
+    const metrics = cluster.locator('.drill-facts dd');
+    let target;
+    for (const i of [0, 1, 2]) {
+      await steps.nth(i).click();
+      const rows = cluster.locator('tbody tr');
+      assert.equal(await rows.count(), 2);
+      const leader = rows.nth(scenario).locator('[data-leader=true]');
+      const id = await leader.evaluate((cell) => cell.cellIndex);
+      if (i === 0) target = id;
+      assert.equal(await offline.count(), i === 1 ? 1 : 0);
+      if (i === 1) {
+        assert.notEqual(id, target);
+        assert.equal(await offline.innerText(), '브로커 ' + target);
+        assert.equal(await cluster.locator('td[data-offline=true]').count(), 2);
+        assert.ok((await cluster.locator('#ha-detail').innerText()).includes('미처리 0건'));
+      }
+      for (const n of [0, 1]) assert.equal(await metrics.nth(n).innerText(), i === 1 ? '2 / 3' : '3 / 3');
+      const count = scenario + (i === 0 ? 1 : 2);
+      assert.equal(await metrics.last().innerText(), count + ' / ' + count);
+    }
+  }
   assert.ok((await cluster.innerText()).includes('1,024건'));
+  console.log('Verified leader replacement, writes during each outage and full ISR recovery.');
   for (const [index, status] of ['Healthy', 'Healthy', 'Degraded', 'Healthy'].entries()) {
     await page.locator('[aria-controls="deployment-detail"]').nth(index).click();
     assert.ok((await page.locator('#deployment-detail').innerText()).includes(status));

@@ -61,7 +61,9 @@ Get-FileHash -Algorithm SHA256 -Path .local/objects/synthetic-v1-seed-42/*
 
 [공개 플랫폼](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **준비 검사 실패**와 **기준 A 복귀**를 번갈아 누른다. Git 동기화 상태가 같아도 앱 상태와 엔드포인트 수는 다르다. 두 버전의 이미지 지문을 대조하고, 요청 실패를 감지한 순간과 롤백을 요청한 순간이 어떻게 다른지 [실제 실행](DELIVERY.md)에서 찾는다.
 
-## 7. 소비 위치 복원하기
+## 7. 리더 전환과 소비 위치 복원 구분하기
+
+[플랫폼](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **Kafka 리더가 멈추면**에서 작업 리더와 소비 위치 리더를 번갈아 선택한다. 장애 중에도 커밋이 늘어나는지 확인한다. [실험 절차](../tests/integration/ha/README.md)에서 자동 선출과 복제 완료 후의 선호 리더 지정이 어떻게 다른지 확인한다.
 
 같은 화면의 **Kafka 중단과 소비 위치 복원**에서 브로커 중단과 재처리 완료를 비교한다. 미관측과 0의 차이를 확인한다. [격리 재현 절차](../tests/integration/KAFKA.md)를 따라 `node tests/integration/kafka-recovery.mjs`를 실행한다. 최종 3/3을 보기 전에 `beforeStop`과 `beforeWorker`가 모두 2/3인지 확인한다.
 
