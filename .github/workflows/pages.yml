@@ -7,7 +7,7 @@ on:
     paths:
       - apps/lab-web/**
       - rebuild/apps/lab-web/**
-      - rebuild/docs/evidence/worker-recovery.json
+      - rebuild/docs/evidence/**
       - tests/scenarios/sensor-validation-v1.json
       - tests/observation/**
       - infra/scripts/prepare-pages-observation.py

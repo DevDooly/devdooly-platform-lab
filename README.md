@@ -8,6 +8,12 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 기준 입력 12건에서 실패 3건과 중복 2건을 찾아 교정 전후의 다섯 행을 비교합니다. 공개 화면은 Java 실행 결과를 저장한 기록입니다. 새 버전의 [소스와 로컬 실행](rebuild/) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [다음 작업](rebuild/docs/ROADMAP.md)을 함께 볼 수 있습니다.
 
+### [K3s에서 배포 장애를 재현하고 A로 복귀하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+
+Jenkins에서 잘못된 JAR 지문을 차단한 뒤, Argo CD로 A와 B를 차례로 배포했습니다. 준비 검사를 고의로 실패시키자 Git과 동기화된 상태에서도 요청을 받을 수 있는 엔드포인트가 0개가 됐습니다. Git에서 두 변경을 되돌린 후 A의 이미지와 JAR, 판정 1,024건, 파일 9개를 다시 대조했습니다. 단일 노드·단일 볼륨을 쓰는 격리 시험입니다.
+
+[검증 방법](rebuild/docs/DELIVERY.md) · [실측 JSON](rebuild/docs/evidence/k3s-rollback.json) · [Actions 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-delivery.yml)
+
 ### [상시 워커 두 대로 장애 복구하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
 단일 Kafka 파티션에서 한 대가 처리하고 한 대가 대기합니다. **DB 커밋 직전·직후와 두 결과 파일을 저장하는 사이**에 처리 중인 JVM을 강제 종료했습니다. 세 번 모두 대기 워커가 자동으로 이어받았고, 판정 1,024건과 파일 9개를 대조했습니다. 마지막 Kafka lag는 0이었습니다. 유휴 상태에서는 [잠금을 가진 DB 연결](rebuild/apps/api/src/main/java/io/github/devdooly/lab/WorkerLease.java)도 주기적으로 확인합니다.
