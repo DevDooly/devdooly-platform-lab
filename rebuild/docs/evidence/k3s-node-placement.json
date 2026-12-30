@@ -1,0 +1,93 @@
+{
+  "kind": "k3s-kafka-placement",
+  "schemaVersion": 1,
+  "layout": {
+    "nodes": [
+      {
+        "node": 1,
+        "broker": 1,
+        "controller": 101
+      },
+      {
+        "node": 2,
+        "broker": 2,
+        "controller": 102
+      },
+      {
+        "node": 3,
+        "broker": 3,
+        "controller": 103
+      }
+    ],
+    "boundVolumes": 6,
+    "directories": 6,
+    "imageConfig": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+    "podNetwork": true
+  },
+  "jarSha256": "fc62c08d76a4915f94547362a78104c5a5a5356da990708d1c660d8ad898e98f",
+  "stage": {
+    "brokers": [
+      1,
+      2,
+      3
+    ],
+    "voters": [
+      101,
+      102,
+      103
+    ],
+    "controller": 103,
+    "epoch": 1,
+    "data": {
+      "leader": 1,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "offsets": {
+      "leader": 3,
+      "replicas": [
+        1,
+        2,
+        3
+      ],
+      "isr": [
+        1,
+        2,
+        3
+      ],
+      "minIsr": 2,
+      "uncleanElection": false,
+      "replicaLag": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      }
+    },
+    "position": {
+      "committed": 3,
+      "end": 3,
+      "lag": 0
+    }
+  },
+  "events": 1024,
+  "verifiedObjects": 9,
+  "records": 3,
+  "logSha256": "01102d7c5c7258b206ef97178ab26dae1a61a3995ca9f3f406cb97ac5f21e324",
+  "commit": "77aef2cbf738b9b43b5168d649f56f18d5d0bf1b",
+  "recordedAt": "2026-12-30T13:57:46.594280+00:00"
+}

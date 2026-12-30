@@ -13,6 +13,7 @@ import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AlterConfigOp;
 import org.apache.kafka.clients.admin.ConfigEntry;
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.clients.admin.NewPartitionReassignment;
 import org.apache.kafka.clients.admin.OffsetSpec;
 import org.apache.kafka.clients.admin.QuorumInfo;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -39,8 +40,70 @@ class HaProbe {
         return nodes.stream().map(Node::id).sorted().toList();
     }
 
+    // The node drill exercises a worst-case outage. Alignment is allowed only
+    // before the power cut, with all three brokers and replicas in sync.
+    static void align(Admin admin, int target) throws Exception {
+        var all = List.of(1, 2, 3);
+        if (!ids(admin.describeCluster().nodes().get()).equals(all)) {
+            throw new IllegalStateException("Alignment requires a full cluster");
+        }
+        var names = List.of(TOPIC, OFFSETS);
+        var topics = admin.describeTopics(names).allTopicNames().get();
+        var ordered = new ArrayList<>(all);
+        ordered.remove(Integer.valueOf(target));
+        ordered.addFirst(target);
+        var plan = new java.util.HashMap<TopicPartition, java.util.Optional<NewPartitionReassignment>>();
+        var change = new java.util.HashSet<TopicPartition>();
+        for (var name : names) {
+            var partition = topics.get(name).partitions().getFirst();
+            if (!ids(partition.isr()).equals(all) || !ids(partition.replicas()).equals(all)) {
+                throw new IllegalStateException("Alignment requires all replicas in sync");
+            }
+            var key = new TopicPartition(name, 0);
+            if (partition.replicas().getFirst().id() != target) {
+                plan.put(key, java.util.Optional.of(new NewPartitionReassignment(ordered)));
+            }
+            if (partition.leader().id() != target) change.add(key);
+        }
+        if (!admin.listPartitionReassignments().reassignments().get().isEmpty()) {
+            throw new IllegalStateException("Reassignment not finished");
+        }
+        if (!plan.isEmpty()) {
+            // Keep the replica set intact. A later observation checks preferred order.
+            admin.alterPartitionReassignments(plan).all().get();
+        } else if (!change.isEmpty()) {
+            admin.electLeaders(ElectionType.PREFERRED, change).all().get();
+        }
+    }
+
+    static int writeMetadata(Admin admin, int off) throws Exception {
+        String name = "lab-two-survivors-" + off;
+        var live = List.of(1, 2, 3).stream().filter(id -> id != off).toList();
+        if (!ids(admin.describeCluster().nodes().get()).equals(live)) {
+            throw new IllegalStateException("Expected exactly the two surviving brokers");
+        }
+        var topic = new NewTopic(name, Map.of(0, live));
+        topic.configs(Map.of("min.insync.replicas", "2", "unclean.leader.election.enable", "false"));
+        try {
+            admin.createTopics(List.of(topic)).all().get();
+        } catch (ExecutionException attempt) {
+            if (!(attempt.getCause() instanceof TopicExistsException)) throw attempt;
+        }
+        var info = admin.describeTopics(List.of(name)).allTopicNames().get().get(name);
+        var p = info.partitions().getFirst();
+        if (!ids(p.replicas()).equals(live) || !ids(p.isr()).equals(live)) {
+            throw new IllegalStateException("Marker not replicated on both survivors");
+        }
+        return p.isr().size();
+    }
+
     static Map<String, Object> observe(Admin admin, String op) throws Exception {
         var result = new LinkedHashMap<String, Object>();
+        if (op.matches("node-(align|write)-[123]")) {
+            int target = Integer.parseInt(op.substring(op.length() - 1));
+            if (op.startsWith("node-align-")) align(admin, target);
+            else result.put("markerReplicas", writeMetadata(admin, target));
+        }
         if (op.equals("init")) {
             long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
             while (admin.describeCluster().nodes().get().size() != 3) {
@@ -89,7 +152,7 @@ class HaProbe {
         for (var voter : quorum.voters()) ends.put(voter.replicaId(), voter.logEndOffset());
         result.put("voterEnds", ends);
         result.put("highWatermark", quorum.highWatermark());
-        if (op.equals("init") || op.equals("marker")) return result;
+        if (op.equals("ready") || op.equals("init") || op.equals("marker")) return result;
         var names = List.of(TOPIC, OFFSETS);
         var resources = names.stream().map(n -> new ConfigResource(ConfigResource.Type.TOPIC, n)).toList();
         var configs = admin.describeConfigs(resources).all().get();

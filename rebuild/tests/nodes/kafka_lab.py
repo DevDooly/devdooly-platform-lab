@@ -6,11 +6,12 @@ import os
 from pathlib import Path
 import re
 import secrets
+import select
 import socket
 import subprocess as sp
 import tarfile
 
-from machine import NODES, check, name, run, wait_for
+from machine import NODES, VERSION, check, name, run, wait_for
 from manifests import IMAGE, NS, PORTS, ROLES, disk, key, obj, objects, service, uid
 
 
@@ -152,31 +153,83 @@ class Kafka:
             proc.terminate()
             proc.wait(timeout=10)
 
-    def verify(self):
-        check(placements(self.lab, 1) == self.owners, 'Changed workload identity')
-        check(directories(self.lab, self.cluster) == self.volumes, 'Changed Kafka log')
+    def verify(self, active=NODES):
+        check(placements(self.lab, active[0], active) == self.owners, 'Changed workload identity')
+        expected = {key(r, i): self.volumes[key(r, i)] for i in active for r in ROLES}
+        check(directories(self.lab, self.cluster, active) == expected, 'Changed Kafka log')
+        return True
 
-    def work(self):
+    def work(self, incident, known):
         env = {**os.environ, 'LAB_NODE_CLUSTER': self.cluster}
-        result = sp.run(['node', 'tests/nodes/work.mjs'], env=env, stdout=sp.PIPE, timeout=420, check=True)
-        self.verify()
-        return json.loads(result.stdout)
+        with sp.Popen(['node', 'tests/nodes/work.mjs'], env=env, stdin=sp.PIPE, stdout=sp.PIPE) as proc:
+            try:
+                channel = Channel(proc)
+                channel.expect('baseline', [0])
+                self.verify()
+                channel.reply('baseline', 0)
+                remaining = set(NODES)
+                while remaining:
+                    target = channel.expect('prepare', remaining)
+                    incident(self.lab, self, channel, target, known)
+                    remaining.remove(target)
+                data = channel.receive()
+                check(set(data) == {'baseline', 'outage'}, 'Missing workload result')
+                check(proc.wait(timeout=30) == 0 and not proc.stdout.read(), 'Unexpected application exit')
+                self.verify()
+                return data
+            finally:
+                # EOF lets the isolated fixture stop its own JVMs and containers on errors.
+                proc.stdin.close()
+                try:
+                    proc.wait(timeout=60)
+                except sp.TimeoutExpired:
+                    proc.kill()
 
     def close(self):
         for i in list(self.tunnels):
             self.disconnect(i)
 
 
-def node_test(lab):
+class Channel:
+    """Lockstep requests only. The child cannot send machine names, PIDs or commands."""
+    def __init__(self, proc):
+        self.proc = proc
+
+    def receive(self):
+        pipe = self.proc.stdout
+        check(select.select([pipe], [], [], 360)[0], 'Timed out waiting for workload')
+        line = pipe.readline(200_000)
+        check(line.endswith(b'\n'), 'Missing or oversized workload message')
+        return json.loads(line)
+
+    def expect(self, operation, allowed):
+        message = self.receive()
+        target = message['target']
+        check(message == {'op': operation, 'target': target} and type(target) is int
+              and target in allowed, 'Unexpected step or target')
+        return target
+
+    def reply(self, operation, target, data=None):
+        message = {'op': operation, 'target': target, 'data': data}
+        self.proc.stdin.write(json.dumps(message).encode() + b'\n')
+        self.proc.stdin.flush()
+
+
+def node_test(lab, incident, known):
     workload = Kafka(lab)
     try:
         layout = workload.deploy()
-        result = workload.work()
+        result = workload.work(incident, known)
         jar = hashlib.sha256(Path('apps/api/target/lab.jar').read_bytes()).hexdigest()
-        check(result['jarSha256'] == jar, 'Unexpected application JAR')
+        check(all(part['jarSha256'] == jar for part in result.values()), 'Unexpected application JAR')
         expected = json.loads(Path('docs/evidence/kafka-ha-baseline.json').read_text())
         for field in ['events', 'records', 'verifiedObjects', 'logSha256']:
-            check(result[field] == expected[field], 'Result changed: ' + field)
-        return {'kind': 'k3s-kafka-placement', 'schemaVersion': 1, 'layout': layout, **result}
+            check(result['baseline'][field] == expected[field], 'Result changed: ' + field)
+        return {
+            'placement': {'kind': 'k3s-kafka-placement', 'schemaVersion': 1,
+                          'layout': layout, **result['baseline']},
+            'outage': {'kind': 'k3s-kafka-node-loss', 'schemaVersion': 1,
+                       'k3s': VERSION, **result['outage']}
+        }
     finally:
         workload.close()

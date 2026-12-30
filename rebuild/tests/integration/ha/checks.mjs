@@ -64,17 +64,17 @@ export function publicState({ brokers, voters, controller, epoch, data, offsets,
   return { brokers, voters, controller, epoch, data: topic(data), offsets: topic(offsets), position };
 }
 
-export async function audit(lab, db, inspect, available, count, previous) {
+export async function audit(lab, db, inspect, available, count, previous, plan = inputs) {
   const view = await inspect(available, count, 'audit');
-  const state = await records(lab.api.get, count);
-  const expectedLog = inputs.slice(0, count).map((id, offset) => {
+  const state = await records(lab.api.get, count, plan);
+  const expectedLog = plan.slice(0, count).map((id, offset) => {
     const job = state.jobs.find((row) => row.id === id);
     return [offset, id, job.sourceHash];
   });
   assert.deepEqual(view.records, expectedLog, 'Log order, key or payload changed');
   assert.deepEqual(
     objectNames().sort(),
-    inputs
+    plan
       .slice(0, count)
       .flatMap((id) => ['raw.ndjson', 'result.json', 'failures.json'].map((name) => id + '/' + name))
       .sort(),
@@ -82,7 +82,7 @@ export async function audit(lab, db, inspect, available, count, previous) {
   const events = Number(query(db, 'SELECT COUNT(*) FROM lab_event'));
   assert.equal(
     events,
-    inputs.slice(0, count).reduce((n, id) => n + expected[id][0], 0),
+    plan.slice(0, count).reduce((n, id) => n + expected[id.split('-job-')[0]][0], 0),
   );
   if (previous) {
     for (const kind of ['jobs', 'runs']) {
