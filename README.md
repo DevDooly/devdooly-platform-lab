@@ -4,6 +4,10 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 [포트폴리오](https://devdooly.github.io/devdooly-platform-lab/) · [GitHub](https://github.com/DevDooly/devdooly-platform-lab) · [현재 범위·다음 작업](docs/AUTONOMOUS_WORK.md) · [시작 안내](docs/START_HERE.md) · [진행 목록](docs/ROADMAP.md) · [다음 개발 계획](docs/NEXT_STEPS.md)
 
+## [새 실험실에서 센서 데이터 비교하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/)
+
+기준 입력 12건에서 실패 3건과 중복 2건을 찾아 교정 전후의 다섯 행을 비교합니다. 공개 화면은 Java 실행 결과를 저장한 기록입니다. 새 버전의 [소스와 로컬 실행](rebuild/) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [다음 작업](rebuild/docs/ROADMAP.md)을 함께 볼 수 있습니다.
+
 ## 기술을 이해하고 다시 구성하는 길잡이
 
 [기술 문서](https://devdooly.github.io/devdooly-platform-lab/handbook/)는 장·절 목차를 따라 전체 흐름, 각 기술의 역할과 적용 예, 바꿀 코드·설정과 검증 순서를 읽는 안내서입니다.
@@ -176,4 +180,3 @@ benchmarks/               후속 공개 예제의 전후 측정
 ```
 
 회사 코드·데이터·실제 수율 알고리즘을 사용하지 않습니다. 실제 접속 주소·진단 원본·비밀값은 Git에서 제외한 `.local/`에 보관합니다. 공개 화면에는 허용한 요약만 제공합니다.
-

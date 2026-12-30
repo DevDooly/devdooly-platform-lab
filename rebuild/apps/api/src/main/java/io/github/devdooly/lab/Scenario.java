@@ -1,0 +1,22 @@
+package io.github.devdooly.lab;
+
+import io.github.devdooly.lab.sensor.Reading;
+import io.github.devdooly.lab.sensor.Samples;
+import java.util.List;
+
+record Scenario(String id, String name, String version, int seed, String description, List<Reading> readings) {
+    static final List<Scenario> ALL = List.of(
+        new Scenario("synthetic-v1-seed-42", "기준 데이터", "sensor-validation-v1", 42,
+            "두 센서의 입력에서 중복 ID와 시각·범위 오류를 찾습니다.", Samples.forSeed(42)),
+        new Scenario("synthetic-v1-seed-43", "오류 교정", "sensor-corrected-v1", 43,
+            "기준 데이터에서 실패하거나 중복된 다섯 행만 교정했습니다.", Samples.forSeed(43)),
+        new Scenario("synthetic-v2-seed-42", "센서 100개", "sensor-validation-v2", 42,
+            "센서마다 같은 열 가지 입력을 반복해 센서 간 판정이 독립적인지 확인합니다.", Samples.maximum())
+    );
+
+    static Scenario byId(String id) {
+        return ALL.stream().filter(s -> s.id.equals(id)).findFirst().orElseThrow(UnknownRun::new);
+    }
+
+    static final class UnknownRun extends RuntimeException {}
+}

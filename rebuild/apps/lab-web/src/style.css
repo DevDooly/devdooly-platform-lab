@@ -1,0 +1,502 @@
+@import './dashboard.css';
+:root {
+  font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: #182428;
+  background: #f4f6f7;
+  --line: #dfe5e6;
+  --dim: #627178;
+  --green: #087661;
+  letter-spacing: -0.025em;
+  font-synthesis: none;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button,
+select,
+a,
+summary {
+  cursor: pointer;
+}
+button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+:focus-visible {
+  outline: 3px solid #26bc9b;
+  outline-offset: 3px;
+}
+svg {
+  flex-shrink: 0;
+  display: block;
+}
+.shell {
+  width: min(1176px, 92%);
+  margin: auto;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  background: white;
+}
+.bar,
+.brand,
+nav,
+.status,
+.status span,
+.actions,
+.actions label,
+.actions button,
+footer,
+footer a,
+h2,
+.panel-top,
+.legend,
+.legend button,
+.filters,
+.controls,
+.controls label,
+.state,
+.journal a {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  height: 74px;
+  gap: clamp(22px, 5vw, 88px);
+}
+.brand {
+  color: #102627;
+  font:
+    750 21px Arial,
+    sans-serif;
+  letter-spacing: -0.9px;
+  white-space: nowrap;
+}
+.brand img {
+  margin-right: 11px;
+}
+.brand span {
+  font-weight: 400;
+  letter-spacing: -0.65px;
+  color: #566568;
+  margin-left: 6px;
+}
+nav {
+  gap: 32px;
+  height: 100%;
+  font-weight: 550;
+  font-size: 15px;
+  color: #5e6b70;
+}
+nav a {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  white-space: nowrap;
+  position: relative;
+}
+nav a[aria-current],
+nav a:hover,
+footer a:hover,
+.status a:hover,
+.status button:hover {
+  color: var(--green);
+}
+nav a[aria-current] {
+  font-weight: 730;
+}
+nav a[aria-current]::after {
+  content: '';
+  height: 3px;
+  position: absolute;
+  bottom: -1px;
+  width: 100%;
+  background: #0b9078;
+}
+.status {
+  margin-left: auto;
+  gap: 16px;
+  color: #354448;
+}
+.status span {
+  font-size: 13px;
+  gap: 8px;
+  white-space: nowrap;
+  font-weight: 550;
+}
+i,
+.kicker span {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0aab89;
+}
+.status span i {
+  box-shadow: 0 0 0 4px #e3f8f1;
+}
+.status .bad i,
+.FAILED {
+  background: #ed755e;
+}
+.status .busy i,
+.DUPLICATE {
+  background: #efa938;
+}
+.status a {
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+main.shell {
+  padding-top: 30px;
+  min-height: 75vh;
+}
+main > h1 {
+  font-size: 32px;
+  letter-spacing: -0.05em;
+  margin: 6px 0 25px;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  color: white;
+  background:
+    radial-gradient(ellipse at 76% 110%, #0a5e52, transparent 60%), linear-gradient(110deg, #092426, #0a3534);
+}
+.signal {
+  position: absolute;
+  height: 100%;
+  width: 65%;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  mask-image: linear-gradient(to right, transparent, #000 23%);
+}
+.copy {
+  padding: 34px 40px 36px;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #75edc8;
+  font:
+    600 12px/1.4 Consolas,
+    monospace;
+  letter-spacing: 0.1em;
+}
+.kicker span {
+  background: #69f0c7;
+  width: 7px;
+  height: 7px;
+}
+.kicker b {
+  color: #568781;
+}
+.copy h1 {
+  font-size: clamp(32px, 3vw, 41px);
+  font-weight: 710;
+  margin: 10px 0 7px;
+  line-height: 1.32;
+  letter-spacing: -0.055em;
+}
+.copy p {
+  font-size: 15px;
+  color: #c2d8d6;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.actions {
+  margin-top: 25px;
+  gap: 10px;
+}
+.actions label,
+.actions button {
+  position: relative;
+  height: 42px;
+  background: white;
+  color: #152d2e;
+  border-radius: 8px;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.actions label svg {
+  position: absolute;
+  pointer-events: none;
+}
+.actions label svg:first-child {
+  left: 15px;
+  color: #1a816d;
+}
+.actions label svg:last-child {
+  right: 12px;
+}
+.actions select {
+  appearance: none;
+  border: none;
+  outline-offset: 3px;
+  background: transparent;
+  border-radius: 8px;
+  padding: 0 40px;
+  height: 100%;
+}
+.actions button {
+  border: 1px solid #ffffff57;
+  background: #ffffff09;
+  color: #f5fffc;
+  padding: 0 16px;
+}
+.actions button:hover {
+  background: #ffffff1e;
+}
+.actions label:hover {
+  background: #e0fff5;
+}
+footer.shell {
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--dim);
+  padding: 30px 0 38px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+footer a {
+  gap: 4px;
+}
+[role='alert'] {
+  background: #fff3e9;
+  padding: 16px 20px;
+  border: 1px solid #fedabe;
+  border-radius: 12px;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+[role='alert'] button,
+.empty button {
+  text-decoration: underline;
+  color: var(--green);
+  margin-left: 12px;
+}
+.platform {
+  display: grid;
+  gap: 20px;
+}
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.pipeline div {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  border-left: 2px solid #99dac9;
+}
+.pipeline strong {
+  font-size: 20px;
+}
+.pipeline small,
+.journal em,
+.journal b {
+  color: var(--green);
+  font-style: normal;
+}
+.pipeline p,
+.journal p,
+.journal span {
+  font-size: 14px;
+  color: var(--dim);
+}
+.journal h2 {
+  margin-bottom: 10px;
+}
+.journal p {
+  margin-bottom: 22px;
+  line-height: 1.7;
+}
+.journal summary {
+  padding: 18px 0;
+}
+.journal summary span {
+  margin-left: 14px;
+}
+.journal em {
+  float: right;
+  font-size: 14px;
+}
+.journal details,
+.journal a {
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.journal dl,
+.journal a {
+  font:
+    14px/1.7 Consolas,
+    monospace;
+}
+.journal a {
+  padding: 13px 0;
+  gap: 10px;
+}
+.journal a:hover {
+  color: var(--green);
+}
+.journal dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.journal dt {
+  width: 130px;
+  color: var(--green);
+}
+.journal dd {
+  margin: 0;
+}
+@media (max-width: 940px) {
+  .bar {
+    gap: 25px;
+  }
+  .brand span {
+    display: none;
+  }
+  nav {
+    gap: 22px;
+  }
+  .signal {
+    width: 61%;
+    mask-image: linear-gradient(to right, transparent, #000 55%);
+  }
+  .pipeline {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .bar {
+    flex-wrap: wrap;
+    gap: 0;
+    height: auto;
+    padding-top: 15px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  .brand img {
+    width: 31px;
+    height: 31px;
+    margin-right: 8px;
+  }
+  .status {
+    gap: 12px;
+  }
+  .status a {
+    padding-left: 12px;
+  }
+  nav {
+    order: 1;
+    width: 100%;
+    height: 50px;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  main.shell {
+    padding-top: 18px;
+  }
+  .copy {
+    padding: 24px 20px;
+  }
+  .copy p {
+    font-size: 14px;
+    max-width: 90%;
+    min-height: 46px;
+  }
+  .signal {
+    width: 95%;
+    height: 78%;
+    right: -15%;
+    opacity: 0.55;
+  }
+  .actions {
+    gap: 7px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .actions label,
+  .actions button {
+    font-size: 13px;
+    height: 40px;
+  }
+  .actions button {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .actions select {
+    padding: 0 30px 0 34px;
+  }
+  .actions label svg:first-child {
+    left: 11px;
+  }
+  .actions label svg:last-child {
+    right: 8px;
+  }
+  .hero {
+    border-radius: 14px;
+  }
+  .journal summary span {
+    display: none;
+  }
+  .journal a {
+    font-size: 12px;
+  }
+  .pipeline strong {
+    font-size: 16px;
+  }
+  .pipeline p {
+    font-size: 12px;
+  }
+  .pipeline div {
+    padding-left: 8px;
+  }
+}
+@media (max-width: 385px) {
+  .actions button svg {
+    display: none;
+  }
+  .copy {
+    padding: 22px 16px;
+  }
+  .actions select {
+    padding-right: 27px;
+  }
+  .journal a svg {
+    display: none;
+  }
+}

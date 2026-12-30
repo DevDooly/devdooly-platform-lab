@@ -1,0 +1,31 @@
+name: Verify local lab
+on:
+  push:
+    branches: [main]
+    paths: ['rebuild/**', '.github/workflows/verify-rebuild.yml']
+  pull_request:
+    paths: ['rebuild/**', '.github/workflows/verify-rebuild.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+      - run: node lab.mjs build
+        working-directory: rebuild
+      - name: Browser tests against the assembled JAR
+        working-directory: rebuild/apps/lab-web
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          npm run browser
