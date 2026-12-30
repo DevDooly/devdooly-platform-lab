@@ -15,6 +15,7 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.admin.OffsetSpec;
 import org.apache.kafka.clients.admin.QuorumInfo;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.ElectionType;
 import org.apache.kafka.common.Node;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.config.ConfigResource;
@@ -51,6 +52,9 @@ class HaProbe {
                     new AlterConfigOp(new ConfigEntry("min.insync.replicas", "2"), AlterConfigOp.OpType.SET),
                     new AlterConfigOp(new ConfigEntry("unclean.leader.election.enable", "false"), AlterConfigOp.OpType.SET));
             admin.incrementalAlterConfigs(Map.of(offsets, changes)).all().get();
+        }
+        if (op.equals("prefer")) {
+            admin.electLeaders(ElectionType.PREFERRED, java.util.Set.of(QUEUE)).all().get();
         }
         var cluster = admin.describeCluster();
         var quorum = admin.describeMetadataQuorum().quorumInfo().get();
@@ -122,6 +126,9 @@ class HaProbe {
         try (var admin = Admin.create(Map.<String, Object>of(
                 "bootstrap.servers", seeds, "request.timeout.ms", 3500,
                 "default.api.timeout.ms", op.equals("init") ? 25000 : 8000))) {
+            if (!admin.describeCluster().clusterId().get().equals(args[2])) {
+                throw new IllegalStateException("Wrong test cluster");
+            }
             var result = observe(admin, op);
             if (op.equals("audit")) result.put("records", audit(seeds));
             var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);

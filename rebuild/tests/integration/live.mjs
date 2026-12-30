@@ -7,7 +7,8 @@ const samples = new Map([
   ['submit 43', 'synthetic-v1-seed-43'],
   ['submit max', 'synthetic-v2-seed-42'],
 ]);
-const help = '명령어   submit 42  |  submit 43  |  submit max  |  status  |  cluster  |  handoff  |  exit';
+const help =
+  '명령어   submit 42  |  submit 43  |  submit max  |  status  |  cluster  |  fail data  |  fail offsets  |  recover  |  handoff  |  exit';
 
 async function* terminal() {
   const lines = createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity });
@@ -28,6 +29,23 @@ export async function live({ startApi, launch, until }, commands, print = consol
   const api = await startApi();
   let active = launch('worker');
   let generation = 0;
+  let offline;
+  async function cluster() {
+    const { publicState } = await import('./ha/checks.mjs');
+    const { verifyTopology } = await import('./ha/nodes.mjs');
+    const available = [1, 2, 3].filter((id) => id !== offline);
+    const state = await until(
+      'Kafka cluster ready',
+      async () => {
+        const view = await ha.probe();
+        verifyTopology(view, ha.cluster, available);
+        return view;
+      },
+      100,
+    );
+    print(JSON.stringify(publicState(state)));
+    return state;
+  }
 
   async function pair() {
     const expected = generation + 1;
@@ -86,8 +104,27 @@ export async function live({ startApi, launch, until }, commands, print = consol
       const { state, stage, generation, heartbeatAt, lag, lagObservedAt } = await api.get(observation);
       print(JSON.stringify({ state, stage, generation, heartbeatAt, lag, lagObservedAt }));
     } else if (command === 'cluster' && ha) {
-      const { publicState } = await import('./ha/checks.mjs');
-      print(JSON.stringify(publicState(await ha.probe())));
+      await cluster();
+    } else if ((command === 'fail data' || command === 'fail offsets') && ha) {
+      if (offline) {
+        print('먼저 recover로 기존 브로커를 복구하세요.');
+        continue;
+      }
+      const before = await cluster();
+      offline = (command === 'fail data' ? before.data : before.offsets).leader;
+      ha.crash(offline);
+      print('강제 종료한 브로커 ' + offline);
+      await cluster();
+      ha.down(offline);
+    } else if (command === 'recover' && ha) {
+      if (!offline) {
+        print('중단한 브로커가 없습니다.');
+        continue;
+      }
+      ha.restart(offline);
+      offline = undefined;
+      await cluster();
+      print('두 토픽의 복제본 3개가 모두 동기화됐습니다.');
     } else if (command === 'handoff') {
       await active.stop();
       active = standby;

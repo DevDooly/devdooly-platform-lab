@@ -51,6 +51,8 @@ jobs:
           sha256sum apps/api/target/lab.jar > "$RUNNER_TEMP/kafka-ha/jar.sha256"
       - name: Verify three brokers, separate KRaft controllers and all records
         run: node tests/integration/ha/baseline.mjs > "$RUNNER_TEMP/kafka-ha/baseline.json"
+      - name: Kill each topic leader, verify new work before restart and read from the recovered replica
+        run: node tests/integration/ha/failover.mjs > "$RUNNER_TEMP/kafka-ha/failover.json"
       - name: Verify the JAR and all public reports
         run: |
           for report in "$RUNNER_TEMP"/kafka-ha/*.json; do
