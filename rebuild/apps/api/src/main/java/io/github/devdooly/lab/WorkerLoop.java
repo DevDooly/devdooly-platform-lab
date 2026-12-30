@@ -51,7 +51,7 @@ class WorkerLoop {
             if (stopping) return;
             var term = queue.promote(lease.owner());
             log.info("LAB_WORKER_ACTIVE generation={}", term.generation());
-            loop(term);
+            loop(lease, term);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         } catch (SQLException unavailable) {
@@ -59,12 +59,12 @@ class WorkerLoop {
         }
     }
 
-    private void loop(WorkQueue.Lease lease) throws InterruptedException {
+    private void loop(WorkerLease session, WorkQueue.Lease lease) throws InterruptedException, SQLException {
         int retries = 0;
         long nextLag = System.nanoTime();
         try {
             while (!stopping) {
-                queue.check(lease);
+                session.verifySession();
                 try {
                     var claimed = queue.claim(lease);
                     if (claimed.isPresent()) {

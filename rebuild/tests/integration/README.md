@@ -34,7 +34,7 @@ node tests/integration/restore.mjs
 
 ## 처리 중 worker 강제 종료와 대기 worker의 자동 인계
 
-API는 조회를 담당하고, 별도 `submit` 프로세스가 고정된 합성 입력을 한 건씩 접수한다. 두 역할에는 Garage 키를 전달하지 않는다. 먼저 `--lab.standby=false`로 띄운 두 번째 worker의 `LAB_WORKER_BUSY`와 비정상 종료를 확인한다. API만 재기동해도 처음 worker가 MariaDB 잠금을 유지하고 같은 세대의 heartbeat가 갱신되는지 확인한다.
+API는 조회를 담당하고, 별도 `submit` 프로세스가 고정된 합성 입력을 한 건씩 접수한다. 두 역할에는 Garage 키를 전달하지 않는다. 먼저 `--lab.standby=false`로 띄운 두 번째 worker의 `LAB_WORKER_BUSY`와 비정상 종료를 확인한다. API만 재기동해도 처음 worker가 MariaDB 잠금을 유지하고 같은 세대의 heartbeat가 갱신되는지 확인한다. 별도로 5초 이상 작업이 없었던 구간에서 MariaDB의 원래 잠금 세션이 최근 3초 안에 활동했는지 검사한다. 풀 연결로 상태를 기록하는 것만으로는 잠금을 가진 연결의 유휴 시간이 초기화되지 않는다.
 
 각 단계에서 `integration,fault-test` 프로필의 worker가 소유권을 확보하면 기본 설정의 대기 worker를 먼저 띄운다. 대기 JVM의 `LAB_WORKER_STANDBY` 출력을 확인한 후 작업을 접수한다. 실행 중인 worker가 지정된 지점에서 `LAB_BARRIER`와 실행 ID를 출력하고 멈추면 API·SQL·Kafka·Garage를 대조한다.
 

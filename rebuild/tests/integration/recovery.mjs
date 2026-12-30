@@ -70,6 +70,14 @@ async function checkOwnership(db, api, worker, initial) {
   assert.equal(heartbeat.generation, initial.generation);
   assert.equal(query(db, lock), owner);
   assert.equal(heartbeat.items.length, 0);
+  // A DB heartbeat on a pooled connection cannot keep the lock-holding session alive.
+  // Observe that connection independently after enough idle time to detect a missed ping.
+  const elapsed = Date.parse(heartbeat.heartbeatAt) - Date.parse(initial.heartbeatAt);
+  if (elapsed < 5000) await new Promise((resolve) => setTimeout(resolve, 5000 - elapsed));
+  await worker.waitFor('activity on the original lock session', () => {
+    const idle = query(db, 'SELECT TIME FROM information_schema.PROCESSLIST WHERE ID=' + owner);
+    return /^\d+$/.test(idle) && Number(idle) < 3 && query(db, lock) === owner;
+  }, 12);
   console.error('Rejected second worker; original owner and advancing heartbeat survived API restart.');
   return restarted;
 }
@@ -260,7 +268,7 @@ const result = await withLab(async (lab) => {
     kind: 'local-worker-recovery',
     schemaVersion: 1,
     jarSha256: lab.jarSha256,
-    ownership: { secondRejected: true, survivedApiRestart: true, heartbeatAdvanced: true },
+    ownership: { secondRejected: true, survivedApiRestart: true, heartbeatAdvanced: true, lockSessionActive: true },
     cases,
   };
 });
