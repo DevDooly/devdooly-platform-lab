@@ -20,7 +20,11 @@ Jenkins에서 잘못된 JAR 지문을 차단한 뒤, Argo CD로 A와 B를 차례
 
 [실측 JSON](rebuild/docs/evidence/worker-recovery.json) · [설계와 한계](rebuild/docs/adr/0002-worker.md) · [Docker 재현 절차](rebuild/tests/integration/README.md) · [직접 작업 접수하기](rebuild/tests/integration/LIVE.md)
 
-**백업 복원**도 별도로 검증했습니다. 원본 Docker 환경을 정리하고 새 MariaDB와 빈 Garage 버킷에 복원한 뒤 처리 시각·판정·파일 내용을 대조했습니다. Kafka 로그는 복원 대상에서 제외했습니다. [복원 결과](rebuild/docs/evidence/batch-restore.json) · [재현 절차](rebuild/tests/integration/RESTORE.md)
+### [브로커가 멈춰도 마지막 소비 위치를 복원할 수 있을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+
+Kafka를 강제 종료하자 워커는 새 작업의 전달을 재시도했습니다. 브로커가 돌아오자 같은 워커가 처리를 마쳤습니다. 별도 시험에서는 **커밋 2 / 로그 끝 3**인 상태에서 Kafka·MariaDB·Garage를 정지 백업하고 원본 볼륨을 삭제했습니다. 새 환경의 워커를 띄우기 전에 2/3을 확인했고, 남은 한 건을 다시 읽은 뒤 **3/3**이 됐습니다. 판정 1,024건과 처리 시각을 유지하고 누락된 파일 두 개를 채웠습니다.
+
+[브로커 복구 절차](rebuild/tests/integration/KAFKA.md) · [실측 JSON](rebuild/docs/evidence/kafka-recovery.json) · [완료 작업만 DB와 객체로 복원하는 실험](rebuild/tests/integration/RESTORE.md) · [완료 작업 복원 결과](rebuild/docs/evidence/batch-restore.json)
 
 ## 기술을 이해하고 다시 구성하는 길잡이
 

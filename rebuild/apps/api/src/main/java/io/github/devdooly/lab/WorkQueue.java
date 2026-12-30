@@ -106,11 +106,24 @@ class WorkQueue {
         fence(lease);
         db.update("UPDATE lab_worker SET worker_state=?, stage=?, heartbeat_at=? WHERE singleton=1",
             state, stage, clock.millis());
+        // A zero measured before dispatch says nothing about the new message.
+        if ("DISPATCH".equals(stage)) invalidateLag();
+    }
+
+    private void invalidateLag() {
+        db.update("UPDATE lab_worker SET kafka_lag=NULL, lag_observed_at=NULL WHERE singleton=1 AND kafka_lag IS NOT NULL");
+    }
+
+    @Transactional
+    public void lagUnavailable(Lease lease) {
+        fence(lease);
+        invalidateLag();
     }
 
     @Transactional
     public void recordLag(Lease lease, long lag) {
         fence(lease);
+        if (lag < 0) throw new IllegalArgumentException("Kafka lag must not be negative");
         db.update("UPDATE lab_worker SET kafka_lag=?, lag_observed_at=? WHERE singleton=1", lag, clock.millis());
     }
 

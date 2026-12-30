@@ -58,6 +58,30 @@ public class WorkQueueTest {
             .isInstanceOf(WorkQueue.LostLease.class);
     }
 
+    @Test void previousZeroIsClearedDuringDispatchAndAfterAReadFailure() {
+        var lease = queue.promote(17L);
+        queue.recordLag(lease, 0L);
+        assertThat(queue.observation(true).lag()).isZero();
+        queue.heartbeat(lease, "WORKING", "DISPATCH");
+        assertThat(queue.observation(true).lag()).isNull();
+        assertThat(queue.observation(true).lagObservedAt()).isNull();
+        queue.recordLag(lease, 1L);
+        assertThat(queue.observation(true).lagObservedAt()).isNotNull();
+        queue.lagUnavailable(lease);
+        assertThat(queue.observation(true).lag()).isNull();
+        assertThat(queue.observation(true).lagObservedAt()).isNull();
+        queue.recordLag(lease, 0L);
+        assertThat(queue.observation(true).lag()).isZero();
+    }
+
+    @Test void oldGenerationCannotClearCurrentLag() {
+        var first = queue.promote(17L);
+        var second = queue.promote(17L);
+        queue.recordLag(second, 5L);
+        assertThatThrownBy(() -> queue.lagUnavailable(first)).isInstanceOf(WorkQueue.LostLease.class);
+        assertThat(queue.observation(true).lag()).isEqualTo(5L);
+    }
+
     @Test void slotConstraintRejectsTwoActiveRows() {
         queue.submit(sample);
         queue.submit(Scenario.byId("synthetic-v1-seed-43-job-second"));

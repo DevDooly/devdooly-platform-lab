@@ -1,4 +1,5 @@
 // Node 24, JDK 21, Docker, curl with AWS SigV4. No npm dependencies.
+import { clusterId, controlBroker } from './broker.mjs';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -92,7 +93,7 @@ async function reservePort(port) {
   return selected;
 }
 
-async function provision() {
+async function provision(kafkaBackup) {
   dockerHost = command('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}']);
   assert.match(
     dockerHost,
@@ -103,8 +104,10 @@ async function provision() {
   const created = docker(['network', 'create', '--label', label, prefix]);
   assert.match(created, /^[a-f0-9]{64}$/);
   network = created;
+  const cluster = clusterId(kafkaBackup);
   const kafka = create('kafka', '19092:19092', {
-    CLUSTER_ID: randomBytes(16).toString('base64url'),
+    CLUSTER_ID: cluster,
+    KAFKA_LOG_DIRS: '/var/lib/kafka/data',
     KAFKA_NODE_ID: '1',
     KAFKA_PROCESS_ROLES: 'broker,controller',
     KAFKA_LISTENERS: 'BROKER://0.0.0.0:19092,CONTROLLER://127.0.0.1:19093',
@@ -123,6 +126,15 @@ async function provision() {
     KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: '0',
     KAFKA_HEAP_OPTS: '-Xms256m -Xmx512m',
   });
+  const controller = controlBroker({
+    id: kafka,
+    cluster,
+    docker,
+    label,
+    image: images.kafka,
+    idle: () => processes.size === 0,
+  });
+  if (kafkaBackup !== undefined) controller.restore(kafkaBackup);
   const db = create('db', '13306:3306', {
     MARIADB_DATABASE: 'lab_rebuild',
     MARIADB_USER: 'lab_rebuild',
@@ -197,7 +209,7 @@ async function provision() {
     ]);
     return true;
   });
-  return { broker: kafka, db };
+  return { broker: kafka, db, controller };
 }
 
 function s3(key, extra = [], bytes = '') {
@@ -546,7 +558,7 @@ function cleanup() {
   if (failed.length) throw new Error('Cleanup incomplete for ' + failed.join(', '));
 }
 
-export async function withLab(run) {
+export async function withLab(run, { kafkaBackup } = {}) {
   if (dir || interrupted) throw new Error('Only one local fixture can run at a time');
   const nonce = randomBytes(12).toString('hex');
   prefix = 'lab-it-' + nonce;
@@ -559,7 +571,7 @@ export async function withLab(run) {
     const digest = createHash('sha256');
     for await (const chunk of createReadStream(copy)) digest.update(chunk);
     console.error('Creating isolated Docker services on loopback…');
-    return await run({ ...(await provision()), jarSha256: digest.digest('hex') });
+    return await run({ ...(await provision(kafkaBackup)), jarSha256: digest.digest('hex') });
   } finally {
     const results = await Promise.allSettled([...processes].map((app) => app.stop()));
     cleanup();
