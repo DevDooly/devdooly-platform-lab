@@ -1,0 +1,18 @@
+---
+import App from '../App.tsx';
+import '../style.css';
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Java로 처리한 합성 센서 데이터를 살펴보고, 실패와 중복을 추적하는 DevDooly의 플랫폼 실험실" />
+    <link rel="icon" href={import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'logo.svg'} type="image/svg+xml" />
+    <title>DevDooly · Platform Lab</title>
+  </head>
+  <body>
+    <App client:load />
+    <noscript>실행 결과를 보려면 JavaScript를 켜 주세요.</noscript>
+  </body>
+</html>

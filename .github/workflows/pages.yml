@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - apps/lab-web/**
+      - rebuild/apps/lab-web/**
       - tests/scenarios/sensor-validation-v1.json
       - tests/observation/**
       - infra/scripts/prepare-pages-observation.py
@@ -65,6 +66,16 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - name: Build recorded sensor lab under the same Pages prefix
+        working-directory: rebuild/apps/lab-web
+        env:
+          LAB_PAGES: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          test -s dist/index.html
+          test -s dist/snapshots/demo/runs.json
+          cp -R dist ../../../apps/lab-web/dist/rebuild
       - name: Preserve and merge validated platform observations
         env:
           GH_TOKEN: ${{ github.token }}

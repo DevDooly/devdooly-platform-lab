@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "scenario": "sensor-validation-v1",
+  "synthetic": true,
+  "seed": 42,
+  "description": "합성 입력 12건의 순서별 판정과 전체 건수",
+  "expected": {
+    "inputCount": 12,
+    "successCount": 7,
+    "failureCount": 3,
+    "duplicateCount": 2,
+    "pendingCount": 0
+  },
+  "expectedOutcomes": [
+    { "sequence": 1,  "status": "SUCCESS",   "reason": "ACCEPTED" },
+    { "sequence": 2,  "status": "SUCCESS",   "reason": "ACCEPTED" },
+    { "sequence": 3,  "status": "SUCCESS",   "reason": "ACCEPTED" },
+    { "sequence": 4,  "status": "DUPLICATE", "reason": "DUPLICATE_EVENT_ID" },
+    { "sequence": 5,  "status": "FAILED",    "reason": "INVALID_TIMESTAMP" },
+    { "sequence": 6,  "status": "FAILED",    "reason": "OUT_OF_ORDER" },
+    { "sequence": 7,  "status": "FAILED",    "reason": "OUT_OF_RANGE" },
+    { "sequence": 8,  "status": "SUCCESS",   "reason": "ACCEPTED" },
+    { "sequence": 9,  "status": "SUCCESS",   "reason": "ACCEPTED" },
+    { "sequence": 10, "status": "SUCCESS",   "reason": "ACCEPTED" },
+    { "sequence": 11, "status": "DUPLICATE", "reason": "DUPLICATE_EVENT_ID" },
+    { "sequence": 12, "status": "SUCCESS",   "reason": "ACCEPTED" }
+  ],
+  "invariant": "inputCount = successCount + failureCount + duplicateCount + pendingCount",
+  "validValueRange": { "minInclusive": 0, "maxInclusive": 100 },
+  "timeRule": "센서별 마지막 성공 시각보다 이르면 실패한다. 같은 시각은 허용한다."
+}
