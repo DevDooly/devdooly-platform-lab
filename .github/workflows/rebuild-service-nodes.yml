@@ -1,0 +1,45 @@
+name: Verify K3s service availability
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/rebuild-service-nodes.yml'
+      - 'rebuild/tests/service/**'
+      - 'rebuild/tests/nodes/**'
+      - 'rebuild/tests/integration/fixture.mjs'
+      - 'rebuild/tests/integration/ha/**'
+      - 'rebuild/apps/api/src/main/java/**'
+      - 'rebuild/lab.mjs'
+permissions:
+  contents: read
+jobs:
+  nodes:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: tests/nodes
+      SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+    defaults:
+      run:
+        working-directory: rebuild
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+          sparse-checkout: rebuild
+      - name: Test storage placement
+        run: python3 -B -m unittest discover -s tests/service -v
+      - name: Check out the tested revision and verify the isolated guest environment
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          bash tests/nodes/prepare.sh
+      - name: Stop an entire K3s server and verify SQL, signed S3 and local blocks
+        run: python3 -Bu tests/service/storage_loss.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: service-nodes-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/service-proof/
+          if-no-files-found: error
+          retention-days: 14
