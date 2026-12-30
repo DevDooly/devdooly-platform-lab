@@ -10,7 +10,7 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 ### [상시 워커 두 대로 장애 복구하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
-단일 Kafka 파티션에서 한 대가 처리하고 한 대가 대기합니다. **DB 커밋 직전·직후와 두 결과 파일을 저장하는 사이**에 처리 중인 JVM을 강제 종료했습니다. 세 번 모두 대기 워커가 자동으로 이어받았고, 판정 1,024건과 파일 9개를 대조했습니다. 마지막 Kafka lag는 0이었습니다.
+단일 Kafka 파티션에서 한 대가 처리하고 한 대가 대기합니다. **DB 커밋 직전·직후와 두 결과 파일을 저장하는 사이**에 처리 중인 JVM을 강제 종료했습니다. 세 번 모두 대기 워커가 자동으로 이어받았고, 판정 1,024건과 파일 9개를 대조했습니다. 마지막 Kafka lag는 0이었습니다. 유휴 상태에서는 [잠금을 가진 DB 연결](rebuild/apps/api/src/main/java/io/github/devdooly/lab/WorkerLease.java)도 주기적으로 확인합니다.
 
 [실측 JSON](rebuild/docs/evidence/worker-recovery.json) · [설계와 한계](rebuild/docs/adr/0002-worker.md) · [Docker 재현 절차](rebuild/tests/integration/README.md) · [직접 작업 접수하기](rebuild/tests/integration/LIVE.md)
 

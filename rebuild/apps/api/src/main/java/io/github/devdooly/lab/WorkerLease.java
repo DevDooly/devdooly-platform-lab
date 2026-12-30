@@ -35,6 +35,19 @@ final class WorkerLease implements AutoCloseable {
 
     long owner() { return owner; }
 
+    // Pool activity does not reset wait_timeout on the physical lock holder.
+    // A reconnect must never silently resume an old generation.
+    void verifySession() throws SQLException {
+        try (var query = session.prepareStatement("SELECT CONNECTION_ID(), IS_USED_LOCK(?)")) {
+            query.setString(1, LOCK);
+            try (var row = query.executeQuery()) {
+                if (!row.next() || owner == 0 || row.getLong(1) != owner || row.getLong(2) != owner) {
+                    throw new WorkQueue.LostLease();
+                }
+            }
+        }
+    }
+
     @Override public void close() throws SQLException {
         // Closing a non-pooled session releases its named lock, including on process death.
         session.close();
