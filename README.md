@@ -14,6 +14,8 @@
 
 작업 1개가 센서 입력 20,000건을 가리킵니다. [Kafka 장애](rebuild/tests/integration/ha/) · [K3s 브로커 노드 장애](rebuild/tests/nodes/) · [전체 서비스 노드 장애](rebuild/tests/service/)에서 실행 ID와 입력 순번별로 결과를 대조합니다. 같은 이벤트 ID를 다시 보낸 2,000건은 중복으로 판정돼야 합니다. 별도로 기록한 성공 행에서 같은 실행과 이벤트 ID가 두 번 나오면 검사가 실패합니다.
 
+[Kafka 5개 실험](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438568)은 각각 작업 3개를 처리했습니다. 매번 **판정 60,000건 중 누락 0건, 중복 저장 0건, 같은 이벤트의 중복 성공 0건**이었습니다. 입력 중복 6,000건은 예상대로 걸러졌습니다. [같은 작업 ID 재접수 기록](rebuild/docs/evidence/fleet/kafka/handoff.json)
+
 ## 실험별 결과와 재현 방법
 
 [Cloudflare 자동 배포](rebuild/docs/CLOUDFLARE.md) · [현재 배포 커밋](https://devdooly-platform-lab.devdooly.workers.dev/release.json) · [로컬 실행](rebuild/) · [실습 순서](rebuild/docs/START_HERE.md) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [관련 기술 기록](https://devdooly.github.io/TIL/)
@@ -22,7 +24,7 @@
 | --- | --- | --- |
 | [워커와 저장소가 같이 멈추면?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | VM 종료부터 워커 인계 확인까지 7.02초~7.70초, 첫 작업 완료까지 14.77초~77.73초가 걸렸습니다. 부팅 요청부터 세 노드의 데이터 대조까지는 66.18초~72.33초가 걸렸습니다. | [배치와 재현](rebuild/tests/service/) · [실측](rebuild/docs/evidence/k3s-service/service.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52867101934) · [워크플로](.github/workflows/rebuild-service-nodes.yml) |
 | [K3s 노드 한 대가 꺼져도 Kafka가 동작할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | VM 세 대를 한 대씩 강제 종료했습니다. 매번 **남은 두 노드에서 새 작업 2개**를 처리했고 복귀한 브로커에서 기존 로그를 다시 읽고 새 작업을 썼습니다. | [배치와 절차](rebuild/tests/nodes/) · [실측](rebuild/docs/evidence/k3s-nodes/outage.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52768339075) |
-| [Kafka 리더가 멈춰도 작업을 처리할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 브로커 3대와 별도 KRaft 컨트롤러 3대에서 작업·소비 위치 리더를 차례로 강제 종료했습니다. 남은 두 대가 새 작업을 완료했고, 재기동 후 두 토픽의 ISR이 3개로 돌아왔습니다. | [실험](rebuild/tests/integration/ha/) · [실측](rebuild/docs/evidence/kafka-ha-failover.json) · [Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-ha.yml) |
+| [Kafka 리더가 멈춰도 작업을 처리할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 작업 리더와 소비 위치 리더를 차례로 끄고 각각 10.002초, 10.001초 뒤에 새 입력 2만 건의 판정과 저장을 확인했습니다. 복귀 후 두 토픽 모두 ISR 3개를 회복했습니다. | [실험](rebuild/tests/integration/ha/) · [실측](rebuild/docs/evidence/fleet/kafka/failover.json) · [Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-ha.yml) |
 | [K3s에서 Git 동기화가 끝났는데 왜 요청이 실패할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | Jenkins가 기대 지문과 다른 JAR을 차단했습니다. Argo CD에서 A → B → 준비 실패 → A를 재현했습니다. 엔드포인트 0개에서 Git을 되돌리고 같은 이미지와 저장 데이터를 확인했습니다. | [절차](rebuild/docs/DELIVERY.md) · [실측](rebuild/docs/evidence/k3s-rollback.json) · [Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-delivery.yml) |
 | [워커가 도중에 종료되면 어떻게 될까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 단일 Kafka 파티션에서 한 대가 처리하고 한 대가 대기합니다. DB 커밋 직전·직후와 파일 저장 사이에 JVM을 종료했고 세 번 모두 대기 워커가 이어받았습니다. | [설계](rebuild/docs/adr/0002-worker.md) · [실측](rebuild/docs/evidence/worker-recovery.json) · [직접 접수](rebuild/tests/integration/LIVE.md) |
 | [새 Kafka에 소비 위치가 남을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 강제 종료 후 같은 워커가 복귀했습니다. 별도 정지 백업에서는 원본 볼륨을 삭제하고 **2/3 → 복원 직후 2/3 → 재처리 후 3/3**을 확인했습니다. 판정 1,024건과 처리 시각이 유지됐습니다. | [복원 절차](rebuild/tests/integration/KAFKA.md) · [실측](rebuild/docs/evidence/kafka-recovery.json) · [DB·객체만 복원](rebuild/tests/integration/RESTORE.md) |
@@ -53,14 +55,14 @@
 
 [제어 영역 확인](rebuild/docs/evidence/k3s-node-quorum.json) · [파드와 저장소 배치](rebuild/docs/evidence/k3s-node-placement.json) · [노드별 시간과 판정 기준](rebuild/docs/VALIDATION.md) · [다시 실행하기](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-nodes.yml) · [설계 결정](rebuild/docs/adr/0005-kafka-k3s.md)
 
-### 브로커와 워커를 따로 중단한 실험
+### Kafka 장애와 워커 인계
 
-**[브로커 2대가 멈추면](rebuild/docs/evidence/kafka-ha-durability.json)** 동기화된 복제본이 한 개만 남습니다. Kafka가 쓰기를 거부했고 워커는 새 판정 없이 원본을 보존했습니다. 한 대만 다시 켜자 보류된 1,000건을 재접수 없이 처리했습니다. 별도 KRaft 리더 중단 구간에서도 두 컨트롤러가 메타데이터를 기록했고 복귀한 컨트롤러가 이를 따라잡았습니다.
+**[브로커 2대가 멈추면](rebuild/docs/evidence/fleet/kafka/durability.json)** 동기화된 복제본이 한 개만 남습니다. Kafka가 쓰기를 거부했고 워커는 새 판정 없이 원본을 보존했습니다. 한 대만 다시 켜자 보류된 20,000건을 재접수 없이 처리했습니다. 별도 KRaft 리더 중단 구간에서도 두 컨트롤러가 메타데이터를 기록했고 복귀한 컨트롤러가 이를 따라잡았습니다.
 
-**[원래 볼륨을 잃으면](rebuild/docs/evidence/kafka-ha-replacement.json)** 중단된 브로커를 빈 볼륨의 새 컨테이너로 교체합니다. 원래 노드를 계속 꺼 둔 채 두 토픽을 복제했고, 새 리더에서 이전 메시지를 다시 읽고 1,000건을 추가 처리했습니다. [재현 절차와 측정 조건](rebuild/tests/integration/ha/README.md)
+**[원래 볼륨을 잃으면](rebuild/docs/evidence/fleet/kafka/replacement.json)** 중단된 브로커를 빈 볼륨의 새 컨테이너로 교체합니다. 원래 노드를 계속 꺼 둔 채 두 토픽을 복제했고, 새 리더에서 이전 메시지를 다시 읽고 20,000건을 추가 처리했습니다. [재현 절차와 측정 조건](rebuild/tests/integration/ha/README.md)
 
 <details>
-<summary>브로커 1번이 멈춘 동안 2번이 작업을 이어받은 화면 펼치기</summary>
+<summary>작업 리더 장애 중 남은 두 브로커와 판정 대조 화면 보기</summary>
 
 [![작업 리더가 1번에서 2번으로 바뀐 뒤 브로커 두 대가 남은 상태에서 소비 위치가 2/2로 전진했습니다.](rebuild/docs/kafka-ha.png)](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
@@ -71,7 +73,7 @@
 | 설정 | 리더가 꺼져 있는 동안 | 최종 확인 |
 | --- | --- | --- |
 | [브로커 1대](rebuild/tests/integration/COMBINED.md) | 대기 워커가 재시도하며 기다렸습니다. | 재기동 뒤 소비 위치 3/3 · [원본](rebuild/docs/evidence/combined-recovery.json) |
-| [브로커 3대](rebuild/tests/integration/ha/handoff.mjs) | 남은 두 대에서 소비 위치가 **2/3 → 3/3**으로 전진했습니다. | 재기동 전에 판정 1,024건과 파일 9개 대조 · [원본](rebuild/docs/evidence/kafka-ha-handoff.json) |
+| [브로커 3대](rebuild/tests/integration/ha/handoff.mjs) | 남은 두 대에서 소비 위치가 **2/3 → 3/3**으로 전진했습니다. | 같은 ID로 재접수 후 로그 3건 유지 · 판정 60,000건과 파일 9개 대조 · [원본](rebuild/docs/evidence/fleet/kafka/handoff.json) |
 
 Argo CD 배포와 롤백은 별도의 단일 노드에서, Kafka 노드 장애는 세 노드에서 검증했습니다. 운영 미니 PC의 상태와 원본 프로젝트의 과거 결과는 [원본 분석](rebuild/docs/ORIGINAL.md)에서 구분합니다.
 

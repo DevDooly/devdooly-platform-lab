@@ -1,9 +1,10 @@
-import handoff from '../../../docs/evidence/kafka-ha-handoff.json';
-import disk from '../../../docs/evidence/kafka-ha-replacement.json';
-import durability from '../../../docs/evidence/kafka-ha-durability.json';
+import Integrity from './Integrity.tsx';
+import handoff from '../../../docs/evidence/fleet/kafka/handoff.json';
+import disk from '../../../docs/evidence/fleet/kafka/replacement.json';
+import durability from '../../../docs/evidence/fleet/kafka/durability.json';
 import { useState } from 'react';
-import failover from '../../../docs/evidence/kafka-ha-failover.json';
-import baseline from '../../../docs/evidence/kafka-ha-baseline.json';
+import failover from '../../../docs/evidence/fleet/kafka/failover.json';
+import baseline from '../../../docs/evidence/fleet/kafka/baseline.json';
 import './drills.css';
 import './kafka.css';
 
@@ -146,7 +147,7 @@ const minimum: Step[] = [
     label: '한 대 복귀',
     state: durability.resumed,
     metric: sec(durability.workResumedAfterMs),
-    note: `${firstStopped}번 재기동 요청 후 ${sec(durability.workResumedAfterMs)} 만에 같은 워커가 보류된 1,000건을 처리했습니다. 다시 접수하지 않았고, ${lastStopped}번은 계속 꺼져 있었습니다.`,
+    note: `${firstStopped}번 재기동 요청 후 ${sec(durability.workResumedAfterMs)} 만에 같은 워커가 보류된 20,000건을 처리했습니다. 다시 접수하지 않았고, ${lastStopped}번은 계속 꺼져 있었습니다.`,
   },
   {
     label: '모두 복귀',
@@ -168,7 +169,7 @@ const replacement: Step[] = [
     state: disk.whileDown,
     metric: '작업 1건 추가',
     incident: true,
-    note: `작업 리더가 ${disk.whileDown.data.leader}번으로 바뀌자 남은 두 대에서 교정 입력 12건을 처리했습니다. 원래 브로커가 없는 상태에서 두 메시지의 순서와 입력 지문을 남겼습니다.`,
+    note: `작업 리더가 ${disk.whileDown.data.leader}번으로 바뀌자 남은 두 대에서 센서 입력 20,000건을 처리했습니다. 원래 브로커가 없는 상태에서 두 메시지의 순서와 입력 지문을 남겼습니다.`,
   },
   {
     label: '새 볼륨 복구',
@@ -179,8 +180,8 @@ const replacement: Step[] = [
   {
     label: '새 리더 쓰기',
     state: disk.afterWrite,
-    metric: '1,000건 처리',
-    note: `새 브로커 ${disk.target}번이 리더인 상태에서 1,000건을 추가로 처리했습니다. 세 작업의 메시지 순서, 판정과 원래 완료 시각, 객체 지문을 확인했습니다.`,
+    metric: '20,000건 처리',
+    note: `새 브로커 ${disk.target}번이 리더인 상태에서 20,000건을 추가로 처리했습니다. 세 작업의 메시지 순서, 판정과 원래 완료 시각, 객체 지문을 확인했습니다.`,
   },
 ];
 
@@ -195,6 +196,7 @@ export default function KafkaCluster() {
   const [scenario, selectScenario] = useState(0);
   const [step, selectStep] = useState(1);
   const { stages, at } = scenarios[scenario];
+  const proof = [failover, failover, durability, disk][scenario];
   const current = stages[step];
   return (
     <section className="panel rehearsal kafka-ha" aria-labelledby="ha-title">
@@ -204,7 +206,8 @@ export default function KafkaCluster() {
       </div>
       <p>
         작업과 소비 위치는 서로 다른 토픽에 저장합니다. 한 호스트에서 브로커 3대와 컨트롤러 3대를 따로
-        실행했습니다. 두 대가 멈추면 쓰기가 어떻게 달라지는지 비교해 보세요.
+        실행했습니다. Kafka 메시지 한 건이 센서 입력 20,000건을 담은 작업 하나를 가리킵니다. 두 대가 멈추면
+        쓰기가 어떻게 달라지는지 비교해 보세요.
       </p>
       <div className="ha-modes" role="group" aria-label="장애 대상">
         {scenarios.map(({ label }, i) => (
@@ -247,20 +250,23 @@ export default function KafkaCluster() {
       </div>
       <p>
         ISR은 리더와 동기화된 복제본입니다. 쓰기에는 토픽마다 최소 {baseline.stage.data.minIsr}개가
-        필요합니다. 각 실험이 끝난 뒤 메시지 {failover.records}건, 판정{' '}
-        {failover.events.toLocaleString('ko-KR')}건과 파일 {failover.verifiedObjects}개를 대조했습니다.
+        필요합니다. 실험이 끝난 뒤 메시지 {proof.records}건과 파일 {proof.verifiedObjects}개를 대조했습니다.
       </p>
+      <Integrity proof={proof} label={scenario < 2 ? '두 리더 실험 종료 후' : '실험 종료 후'} />
       <p className="drill-links">
         <a href={repo + '/tests/integration/ha/README.md'}>직접 실행하기</a>
-        <a href={repo + '/docs/evidence/kafka-ha-failover.json'}>리더 장애 기록</a>
-        <a href={repo + '/docs/evidence/kafka-ha-durability.json'}>쓰기 거부 기록</a>
-        <a href={repo + '/docs/evidence/kafka-ha-replacement.json'}>빈 볼륨 복구</a>
-        <a href={repo + '/docs/evidence/kafka-ha-baseline.json'}>기준 실행 원본</a>
+        <a href="https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438568">
+          Actions 실행 기록
+        </a>
+        <a href={repo + '/docs/evidence/fleet/kafka/failover.json'}>리더 장애 기록</a>
+        <a href={repo + '/docs/evidence/fleet/kafka/durability.json'}>쓰기 거부 기록</a>
+        <a href={repo + '/docs/evidence/fleet/kafka/replacement.json'}>빈 볼륨 복구</a>
+        <a href={repo + '/docs/evidence/fleet/kafka/baseline.json'}>기준 실행 원본</a>
       </p>
       <details className="ha-transfer">
         <summary>작업 리더와 처리 워커가 함께 멈추면 누가 마무리할까?</summary>
         <p>
-          세 번째 작업의 판정 1,000건이 DB에 저장됐지만 메시지 한 건이 아직 처리 대기 중이었습니다. 작업 리더{' '}
+          세 번째 작업의 판정 20,000건이 DB에 저장됐지만 메시지 한 건이 아직 처리 대기 중이었습니다. 작업 리더{' '}
           {handoff.target}번과 처리 워커를 차례로 강제 종료했습니다.
         </p>
         <dl className="ha-transfer-stages">
@@ -293,12 +299,13 @@ export default function KafkaCluster() {
           확인했습니다. 이때도 {handoff.target}번은 꺼져 있었습니다.
         </p>
         <p>
-          로그 끝은 {handoff.before.position.end}에 머물렀고 판정과 완료 시각이 같았습니다. 기존 파일{' '}
+          대기 워커가 인계한 뒤 같은 작업 ID로 다시 접수했습니다. 로그 끝은 {handoff.before.position.end}에
+          머물렀고 판정 {handoff.events.toLocaleString('ko-KR')}건과 완료 시각이 같았습니다. 기존 파일{' '}
           {handoff.preservedObjects}개를 그대로 둔 채 결과와 실패 목록을 채웠습니다. 브로커 한 대만 둔
           실험에서는 대기 워커가 인계 후 재기동을 기다렸습니다.
         </p>
         <p className="drill-links">
-          <a href={repo + '/docs/evidence/kafka-ha-handoff.json'}>브로커 3대 기록</a>
+          <a href={repo + '/docs/evidence/fleet/kafka/handoff.json'}>브로커 3대 기록</a>
           <a href={repo + '/docs/evidence/combined-recovery.json'}>브로커 1대 기록</a>
           <a href={repo + '/tests/integration/ha/handoff.mjs'}>인계 검증 코드</a>
         </p>
@@ -308,8 +315,8 @@ export default function KafkaCluster() {
         <p>
           브로커 세 대를 모두 켠 상태에서 컨트롤러 {controller.target}번을 강제 종료했습니다.{' '}
           {controller.replacement}번이 새 리더가 됐고 선출 세대는 {controller.epochBefore} →{' '}
-          {controller.epochAfter}로 바뀌었습니다. 새 토픽을 만들고 세 복제본이 동기화된 뒤 교정 작업을
-          처리했습니다.
+          {controller.epochAfter}로 바뀌었습니다. 새 토픽을 만들고 세 복제본이 동기화된 뒤 센서 입력
+          20,000건을 처리했습니다.
         </p>
         <p>
           중단했던 컨트롤러의 재기동 요청 후 {sec(controller.catchUpMs)}에 중단 중 확정된 위치{' '}

@@ -33,17 +33,19 @@ python3 -B -m unittest discover -s tests/nodes -v
 
 ## 세 브로커에서 작업과 소비 위치 확인하기
 
-[구성 근거](docs/adr/0004-kafka-ha.md) · [재현 순서](tests/integration/ha/README.md) · [실측 원본](docs/evidence/kafka-ha-baseline.json)
+[구성 근거](docs/adr/0004-kafka-ha.md) · [재현 순서](tests/integration/ha/README.md) · [실측 원본](docs/evidence/fleet/kafka/baseline.json)
+
+센서 20,000건을 한 작업으로 보내고 각 실험에서 작업 3개를 대조했다. [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438568)과 함께 저장한 결과는 `node tests/integration/ha/verify.mjs docs/evidence/fleet/kafka`로 검사한다.
 
 상시 시연은 브로커 3대와 전용 KRaft 컨트롤러 3대를 사용한다. `node tests/integration/ha/baseline.mjs`로 두 토픽의 리더와 동기화된 복제본을 직접 확인한다. 결과와 파일 지문을 대조한 뒤 그룹에 참여하지 않는 별도 소비자가 로그의 순서와 내용까지 읽는다.
 
-[리더 장애 실험](tests/integration/ha/README.md)은 `node tests/integration/ha/failover.mjs`로 실행한다. 브로커가 멈춘 채로 새 작업을 완료한 [두 기록](docs/evidence/kafka-ha-failover.json)을 확인한다. 복구 후에는 첫 번째 브로커에서 장애 중 메시지를 다시 읽는다.
+[리더 장애 실험](tests/integration/ha/README.md)은 `node tests/integration/ha/failover.mjs`로 실행한다. 브로커가 멈춘 채로 새 작업을 완료한 [두 기록](docs/evidence/fleet/kafka/failover.json)을 확인한다. 복구 후에는 첫 번째 브로커에서 장애 중 메시지를 다시 읽는다.
 
-[쓰기 차단과 재개](docs/evidence/kafka-ha-durability.json)는 `node tests/integration/ha/durability.mjs`로 시험한다. 컨트롤러 리더 재선출을 확인한 뒤 브로커 두 대를 중단한다. 복제본이 한 개뿐이면 새 판정이 없어야 하고, 두 개가 되면 대기하던 작업을 마쳐야 한다.
+[쓰기 차단과 재개](docs/evidence/fleet/kafka/durability.json)는 `node tests/integration/ha/durability.mjs`로 시험한다. 컨트롤러 리더 재선출을 확인한 뒤 브로커 두 대를 중단한다. 복제본이 한 개뿐이면 새 판정이 없어야 하고, 두 개가 되면 대기하던 작업을 마쳐야 한다.
 
-[빈 볼륨 복구](docs/evidence/kafka-ha-replacement.json)는 `node tests/integration/ha/replacement.mjs`로 실행한다. 중단된 원래 브로커를 켜지 않고 새 로그 디렉터리를 만든 뒤, 살아 있는 복제본에서 이전 메시지를 복구한다. [공개 실험실](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **빈 볼륨**을 선택하면 기존 기록 복구와 새 리더의 쓰기를 구분할 수 있다.
+[빈 볼륨 복구](docs/evidence/fleet/kafka/replacement.json)는 `node tests/integration/ha/replacement.mjs`로 실행한다. 중단된 원래 브로커를 켜지 않고 새 로그 디렉터리를 만든 뒤, 살아 있는 복제본에서 이전 메시지를 복구한다. [공개 실험실](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **빈 볼륨**을 선택하면 기존 기록 복구와 새 리더의 쓰기를 구분할 수 있다.
 
-[리더와 처리 워커 동시 장애](docs/evidence/kafka-ha-handoff.json)는 `node tests/integration/ha/handoff.mjs`로 재현한다. DB가 판정을 확정한 시점에 작업 리더와 처리 JVM을 차례로 종료한다. 브로커를 다시 켜기 전에 대기 워커가 마지막 메시지 한 건을 처리하고, 로그 끝과 기존 판정·완료 시각을 유지하는지 확인한다.
+[리더와 처리 워커 동시 장애](docs/evidence/fleet/kafka/handoff.json)는 `node tests/integration/ha/handoff.mjs`로 재현한다. DB가 판정을 확정한 시점에 작업 리더와 처리 JVM을 차례로 종료한다. 브로커를 다시 켜기 전에 대기 워커가 마지막 메시지 한 건을 처리하고, 로그 끝과 기존 판정·완료 시각을 유지하는지 확인한다.
 
 ## 두 워커로 장애 복구 확인하기
 

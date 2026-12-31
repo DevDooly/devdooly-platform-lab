@@ -192,6 +192,7 @@ try {
   const details = cluster.locator('#ha-detail');
   const dual = cluster.locator('.ha-transfer');
   await dual.locator('summary').click();
+  assert.match(await dual.innerText(), /같은 작업 ID[\s\S]*60,000건/);
   const claims = dual.locator('dd');
   assert.deepEqual(await claims.locator('strong').allTextContents(), [
     '커밋 2 / 3',
@@ -209,7 +210,7 @@ try {
         content.includes('미처리 ' + remaining + '건'),
     );
   }
-  assert.equal(await dual.locator('a[href$="kafka-ha-handoff.json"]').count(), 1);
+  assert.equal(await dual.locator('a[href$="/fleet/kafka/handoff.json"]').count(), 1);
   for (const width of [320, 390, 600, 715, 716, 768, 1440]) {
     await page.setViewportSize({ width, height: 930 });
     assert.ok(await dual.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
@@ -263,7 +264,7 @@ try {
   }
   console.log('Verified blank-volume recovery and a new write through the rebuilt leader.');
   await modes.first().click();
-  assert.ok((await cluster.innerText()).includes('1,024건'));
+  await checkIntegrity(cluster, 3);
   console.log('Verified leader replacement, writes during each outage and full ISR recovery.');
   for (const [index, status] of ['Healthy', 'Healthy', 'Degraded', 'Healthy'].entries()) {
     await page.locator('[aria-controls="deployment-detail"]').nth(index).click();
@@ -372,4 +373,15 @@ try {
   console.log('Recorded site verified without network access.');
 } finally {
   await browser.close();
+}
+
+async function checkIntegrity(panel, jobs) {
+  const box = panel.locator('.integrity');
+  const count = (n) => (n * jobs).toLocaleString('ko-KR') + '건';
+  assert.ok((await box.locator('strong').innerText()).includes('판정 ' + count(20_000)));
+  assert.deepEqual(await box.locator('li b').allInnerTexts(), ['0건', '0건', '0건']);
+  assert.equal(
+    await box.locator('p').innerText(),
+    '성공 ' + count(15_000) + ' · 검증 실패 ' + count(3_000) + ' · 입력 중복 ' + count(2_000),
+  );
 }
