@@ -42,7 +42,7 @@ test('문자열 속 구두점은 보존하고, 이스케이프 표기가 다른 
 });
 
 test('유효한 UTF-8과 단일 BOM, 바이트 상한, 실제 읽은 크기를 검증한다', async () => {
-  const bytes = 1_048_576;
+  const bytes = 8_388_608;
   const padded = '\uFEFF' + sampleA + ' '.repeat(bytes - file(sampleA).size - 3);
   assert.equal((await readEventFile(file(padded))).bytes, bytes);
   await assert.rejects(readEventFile(file(padded + ' ')));
@@ -107,14 +107,14 @@ test('필수·추가 필드, 버전, 출처, 세 건수, 원시 필드가 맞지
   }
 });
 
-test('최대 1,000행과 빈 검색 결과를 읽고 초과분은 거부한다', async () => {
+test('최대 20,000행과 빈 검색 결과를 읽고 초과분은 거부한다', async () => {
   const batch = (length: number) =>
     open({
       ...original,
-      counts: { reportedInputCount: 1001, availableOutcomes: 1001, matchedOutcomes: length },
+      counts: { reportedInputCount: 20_001, availableOutcomes: 20_001, matchedOutcomes: length },
       outcomes: Array.from({ length }, () => original.outcomes[0]),
     });
   assert.equal((await batch(0)).outcomes.length, 0);
-  assert.equal((await batch(1000)).outcomes.length, 1000);
-  await assert.rejects(batch(1001));
+  assert.equal((await batch(20_000)).outcomes.length, 20_000);
+  await assert.rejects(batch(20_001));
 });

@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test, { type TestContext } from 'node:test';
@@ -83,9 +84,12 @@ test('중복 ID·작업 기록 불일치·요약 합계 차이는 검증에 실�
   await assert.rejects(load(signal));
 });
 
-test('로컬과 게시본은 고정 실행 3개의 기존 순서를 유지하고 게시본은 워커 조회를 허용하지 않는다', async (t) => {
+test('로컬과 게시본은 고정 실행 4개의 기존 순서를 유지하고 게시본은 워커 조회를 허용하지 않는다', async (t) => {
   const responses = structuredClone(recording.responses);
-  const ids = [base, 'synthetic-v1-seed-43', 'synthetic-v2-seed-42'];
+  responses['demo/runs/synthetic-v3-seed-42'] = JSON.parse(
+    gunzipSync(readFileSync(new URL('../scripts/fleet.json.gz', import.meta.url))).toString('utf8'),
+  );
+  const ids = [base, 'synthetic-v1-seed-43', 'synthetic-v2-seed-42', 'synthetic-v3-seed-42'];
   t.mock.method(globalThis, 'fetch', async (url: string) =>
     Response.json(responses[url.replace(/^\/(?:api|snapshots)\//, '').replace(/\.json$/, '')]),
   );

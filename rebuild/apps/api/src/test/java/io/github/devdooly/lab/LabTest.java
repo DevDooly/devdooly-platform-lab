@@ -75,7 +75,12 @@ class LabTest {
 
     @Test void detailAndListExposePersistedRows() throws Exception {
         var list = mapper.readTree(request("GET", "/api/demo/runs").body());
-        assertThat(list.get("items").size()).isEqualTo(3);
+        assertThat(list.get("items").size()).isEqualTo(4);
+        var large = mapper.readTree(request("GET", "/api/demo/runs/synthetic-v3-seed-42").body());
+        assertThat(large.get("outcomes").size()).isEqualTo(20_000);
+        assertThat(large.get("series").size()).isEqualTo(15_000);
+        assertThat(large.get("failureCount").intValue()).isEqualTo(3_000);
+        assertThat(large.get("duplicateCount").intValue()).isEqualTo(2_000);
         var run = mapper.readTree(request("GET", "/api/demo/runs/" + id).body());
         assertThat(run.get("id").stringValue()).isEqualTo(id);
         assertThat(run.get("outcomes").size()).isEqualTo(12);

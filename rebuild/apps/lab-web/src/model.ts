@@ -1,3 +1,4 @@
+import { maxEvents } from './limits.ts';
 export type Outcome = {
   sequence: number;
   eventId: string | null;
@@ -54,7 +55,7 @@ export function validateRun(input: unknown): Run {
     Array.isArray(r.outcomes) &&
       r.outcomes.length === r.inputCount &&
       r.inputCount > 0 &&
-      r.inputCount <= 1000,
+      r.inputCount <= maxEvents,
   );
   check(Array.isArray(r.series) && r.series.length === r.successCount && Array.isArray(r.failureReasons));
   let accepted = 0,
@@ -62,7 +63,7 @@ export function validateRun(input: unknown): Run {
     failures = 0;
   const totals = new Map<string, number>();
   for (const o of r.outcomes) {
-    check(o && Number.isInteger(o.sequence) && o.sequence > 0 && o.sequence <= 1000);
+    check(o && Number.isInteger(o.sequence) && o.sequence > 0 && o.sequence <= maxEvents);
     check(
       [o.eventId, o.sensorId, o.eventTime].every(
         (v) => v === null || (typeof v === 'string' && v.length <= 128),
@@ -112,7 +113,12 @@ export type Job = {
   sourceHash: string;
 };
 export type Snapshot = { runs: Run[]; mode: string; observedAt: string; jobs: Job[] };
-const order = ['synthetic-v1-seed-42', 'synthetic-v1-seed-43', 'synthetic-v2-seed-42'];
+const order = [
+  'synthetic-v1-seed-42',
+  'synthetic-v1-seed-43',
+  'synthetic-v2-seed-42',
+  'synthetic-v3-seed-42',
+];
 
 declare const __LAB_CAPTURED_AT__: string | null;
 export const capturedAt = typeof __LAB_CAPTURED_AT__ === 'undefined' ? null : __LAB_CAPTURED_AT__;

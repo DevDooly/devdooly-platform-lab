@@ -130,7 +130,7 @@ test('두 파일은 각각 UTF-8·크기·JSON 문법·실행 형식·행 수 �
     sample,
   );
   for (const invalid of [
-    new Blob([new Uint8Array(1_048_577)]),
+    new Blob([new Uint8Array(8_388_609)]),
     new Blob([new Uint8Array([0xff])]),
     new Blob(['{']),
   ]) {
@@ -143,7 +143,7 @@ test('두 파일은 각각 UTF-8·크기·JSON 문법·실행 형식·행 수 �
     /schema/,
   );
   await assert.rejects(
-    readRun(blob, () => run(Array.from({ length: 1001 }, (_, i) => row(i + 1)))),
+    readRun(blob, () => run(Array.from({ length: 20_001 }, (_, i) => row(i + 1)))),
     /rows/,
   );
 });

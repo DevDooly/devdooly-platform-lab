@@ -4,6 +4,14 @@
 
 [원본 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)과 별도 브랜치에서 새 구현을 검증했다. 원본의 과거 운영 성공 기록은 아래 결과에 포함하지 않았다.
 
+## 센서 1만 대의 이벤트 2만 건
+
+2026-12-31 KST · Windows · OpenJDK 21.0.9 · Node 24.13.0 · 로컬 H2
+
+[시나리오 v3](../tests/scenarios/README.md)의 독립 기대값으로 실제 JAR가 반환한 20,000개의 순번, 센서 ID와 판정 사유를 대조했다. 서로 다른 센서는 10,000대, 성공은 15,000건, 실패는 3,000건, 중복은 2,000건이다. 기존 1,001행 조회 제한이 결과를 잘라내는 현상을 재현해 초과분 한 행을 포함한 20,001행까지 조회하도록 조정했다. Java 검사 51개와 웹 테스트 32개가 통과했다. 실험실 첫 화면에서 마지막 센서의 두 행을 검색하고 전체 실행과 이벤트 JSON을 내려받아 각각 2만 건을 다시 읽었다. 아래의 K3s·Kafka·분석 실험은 각 기록에 명시된 기존 입력 규모에서 수행했다.
+
+[Cloudflare 자동 게시](CLOUDFLARE.md)는 [첫 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52883512475)과 [시각 표시 수정 후 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52884960473)에서 각각 배포 커밋과 정적 파일 13개의 SHA-256을 대조했다. 수정 후 UTC, 서울, 뉴욕의 브라우저에서 동일한 저장 시각을 확인했다.
+
 ## K3s 세 노드에서 서비스 전체 검증
 
 2026-12-31 UTC · GitHub 호스팅 Ubuntu 러너 · K3s v1.37.4+k3s1 · MariaDB 11.8.9 · Garage 2.4.1 · Kafka 4.1.2

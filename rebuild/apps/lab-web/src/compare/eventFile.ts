@@ -1,3 +1,4 @@
+import { maxEvents, maxFileBytes } from '../limits.ts';
 import type { Outcome } from '../model.ts';
 
 export type SavedRow = Outcome & { sensorId: string; eventId: string; eventTime: string };
@@ -58,7 +59,7 @@ export function selectRows(rows: SavedRow[], filters: Selection) {
 }
 
 export async function readEventFile(file: File): Promise<EventFile> {
-  const max = 1_048_576;
+  const max = maxFileBytes;
   check(file.size <= max);
   const data = await file.arrayBuffer();
   check(data.byteLength <= max);
@@ -74,7 +75,7 @@ export async function readEventFile(file: File): Promise<EventFile> {
   check((f.reason === null || typeof f.reason === 'string') && (v === 1 || typeof f.sensorId === 'string'));
   exact(c, ['reportedInputCount', 'matchedOutcomes', 'availableOutcomes']);
   check(count(c.reportedInputCount) && count(c.availableOutcomes) && count(c.matchedOutcomes));
-  check(Array.isArray(outcomes) && outcomes.length <= 1000);
+  check(Array.isArray(outcomes) && outcomes.length <= maxEvents);
   check(c.matchedOutcomes === outcomes.length && c.matchedOutcomes <= c.availableOutcomes);
   for (const row of outcomes) {
     exact(row, ['sequence', 'eventId', 'sensorId', 'eventTime', 'value', 'status', 'reason']);

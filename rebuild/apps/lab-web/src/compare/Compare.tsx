@@ -224,7 +224,7 @@ export default function Compare({ runs, source = '실행 목록' }: { runs: Run[
             setMessage(saved ? '파일 비교를 누르기 전까지 이전 비교를 표시합니다.' : '');
           }}
         >
-          <p>실행 상세 JSON 두 개를 이 브라우저에서만 읽습니다. 파일당 UTF-8, 최대 1 MiB · 1,000건</p>
+          <p>실행 상세 JSON 두 개를 이 브라우저에서만 읽습니다. 파일당 UTF-8, 최대 8 MiB · 20,000건</p>
           <div className="cmp-controls">
             {['a', 'b'].map((key) => (
               <label key={key}>

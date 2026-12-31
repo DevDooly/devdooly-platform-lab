@@ -36,12 +36,22 @@ try {
     ),
   );
   const links = await page.locator('.journal a').evaluateAll((items) => items.map((a) => a.href));
-  assert.equal(links.length, 7);
+  assert.equal(links.length, 8);
   for (const link of links) {
     assert.ok(link.startsWith(base + 'snapshots/'));
     JSON.parse(await readFile(resolve(dist, link.slice(base.length)), 'utf8'));
   }
+  await page.getByRole('link', { name: '실험실', exact: true }).click();
+  await page.locator('select[title="synthetic-v3-seed-42"]').waitFor();
+  assert.deepEqual(await page.locator('.key-list b').allInnerTexts(), ['15,000', '3,000', '2,000']);
+  await page.getByLabel('센서 선택').fill('sensor-9999');
+  const last = page.locator('.events tr.data');
+  assert.equal(await last.count(), 2);
+  assert.equal(await last.last().locator('td').first().innerText(), '20000');
+  await page.getByRole('link', { name: '플랫폼', exact: true }).click();
+  console.log('Verified sensor 10,000 and event 20,000');
   const service = page.locator('.service-drill');
+  await service.waitFor();
   const guests = service.getByRole('group', { name: '서비스 장애 실험 선택' }).getByRole('button');
   const serviceSteps = service.getByRole('group', { name: '서비스 복구 단계' }).getByRole('button');
   assert.equal(await guests.count(), 3);

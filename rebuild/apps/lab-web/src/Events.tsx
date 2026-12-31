@@ -1,3 +1,4 @@
+import SensorPicker from './SensorPicker.tsx';
 import { Fragment, useState } from 'react';
 import { labels, reasons, type Outcome, type Run } from './model.ts';
 import { save, csv, eventFile } from './export.ts';
@@ -48,12 +49,13 @@ export default function Events({
   const [open, expand] = useState(0);
   const allReasons = [...new Set(run.outcomes.map((o) => o.reason))];
   const sensors = [...new Set(run.outcomes.map((o) => o.sensorId).filter((s): s is string => !!s))];
+  const query = term.trim().toLowerCase();
   const rows = run.outcomes.filter(
     (o) =>
       (!filter || o.status === filter) &&
       (!reason || reason === o.reason) &&
       (!sensor || sensor === o.sensorId) &&
-      [o.eventId, o.sensorId].some((s) => s?.toLowerCase().includes(term.toLowerCase().trim())),
+      (!query || o.eventId?.toLowerCase().includes(query) || o.sensorId?.toLowerCase().includes(query)),
   );
   const exportRows = (format: 'csv' | 'json') => {
     const data = eventFile(
@@ -107,19 +109,16 @@ export default function Events({
             }}
           />
         </label>
-        <select
-          aria-label="센서 선택"
+        <SensorPicker
+          ids={sensors}
+          label="센서 선택"
           value={sensor}
-          onChange={(e) => {
-            setSensor(e.target.value);
+          allowAll
+          onSelect={(id) => {
+            setSensor(id);
             show(20);
           }}
-        >
-          <option value="">모든 센서</option>
-          {sensors.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+        />
         <select
           aria-label="판정 사유"
           value={reason}

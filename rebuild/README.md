@@ -6,6 +6,8 @@
 
 [원본 분석](docs/ORIGINAL.md) · [직접 따라 하기](docs/START_HERE.md) · [설계 결정](docs/adr/0001-rebuild.md) · [검증 결과](docs/VALIDATION.md) · [로드맵과 구현 범위](docs/ROADMAP.md)
 
+기본 실행은 센서 1만 대의 합성 이벤트 2만 건이다. [데모](https://devdooly-platform-lab.devdooly.workers.dev/#lab)에서 `sensor-9999`를 검색해 마지막 재전송을 확인하거나 **실행 선택**에서 아래의 기준 데이터로 전환할 수 있다.
+
 ![로컬 실험실에서 기준 센서 12건을 조회한 화면](docs/lab.png)
 
 ## K3s에 배포하고 같은 버전으로 복귀하기
@@ -67,7 +69,7 @@ node tests/integration/live.mjs
 
 ## 새 DB와 버킷에 복원하기
 
-`node tests/integration/restore.mjs`는 이미 완료한 작업의 DB와 파일을 백업하고 원본 환경을 정리한 뒤 새 환경으로 복원한다. 첫 실행의 시각과 판정 1,024건, 객체 9개의 바이트를 대조한다. Kafka 로그와 소비 위치는 복원하지 않는다.
+`node tests/integration/restore.mjs`는 이미 완료한 작업의 DB와 파일을 백업하고 원본 환경을 정리한 뒤 새 환경으로 복원한다. 네 실행의 시각과 판정 21,024건, 객체 12개의 바이트를 대조한다. Kafka 로그와 소비 위치는 복원하지 않는다.
 
 [복원 절차](tests/integration/RESTORE.md) · [복원 결과](docs/evidence/batch-restore.json)
 
@@ -100,6 +102,7 @@ node lab.mjs
 | 원본 v1 · seed 42 | 12 | 7 | 3 | 2 | 0 |
 | 이번에 추가한 교정본 · seed 43 | 12 | 12 | 0 | 0 | 0 |
 | 원본 v2 · 센서 100개 | 1,000 | 500 | 300 | 200 | 0 |
+| v3 · 센서 1만 대 | 20,000 | 15,000 | 3,000 | 2,000 | 0 |
 
 [합성 입력과 독립 기대값](tests/scenarios/README.md)으로 동일 판정을 검증한다. 교정본은 입력 다섯 건을 의도적으로 변경했다. 성공 건수 차이는 데이터 변화로 발생한다.
 

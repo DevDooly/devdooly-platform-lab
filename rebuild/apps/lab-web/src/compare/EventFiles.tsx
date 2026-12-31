@@ -131,7 +131,7 @@ export default function EventFiles({ busy, setBusy }: { busy: boolean; setBusy: 
       >
         <p>
           기존 검색 결과 JSON(v1·v2)을 브라우저에서만 읽습니다. A 한 개를 열거나 B를 추가해 비교하세요. 파일당
-          UTF-8, 최대 1 MiB · 1,000건
+          UTF-8, 최대 8 MiB · 20,000건
         </p>
         <div className="cmp-controls">
           <label>

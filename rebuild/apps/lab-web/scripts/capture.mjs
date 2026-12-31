@@ -1,9 +1,11 @@
+import { gzipSync } from 'node:zlib';
+import { maxFileBytes } from '../src/limits.ts';
 // 로컬 H2 앱이 기동된 뒤 node --experimental-strip-types scripts/capture.mjs [포트]
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { parseUniqueJson } from '../src/compare/eventFile.ts';
 import { validateRun } from '../src/model.ts';
-import { paths, validateRecording } from './recording.mjs';
+import { paths, validateRecording, fleetPath } from './recording.mjs';
 
 async function capture() {
   const port = process.argv[2] ?? '8080';
@@ -20,12 +22,15 @@ async function capture() {
       response.status === 200 && response.headers.get('content-type')?.split(';')[0] === 'application/json',
     );
     const bytes = await response.arrayBuffer();
-    assert(bytes.byteLength <= 1_048_576);
+    assert(bytes.byteLength <= maxFileBytes);
     const body = parseUniqueJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     if (path.startsWith('demo/runs/')) validateRun(body);
     responses[path] = body;
   }
   const record = validateRecording({ capturedAt: new Date().toISOString(), responses });
+  const fleet = gzipSync(JSON.stringify(record.responses[fleetPath]), { level: 9 });
+  writeFileSync(new URL('./fleet.json.gz', import.meta.url), fleet);
+  delete record.responses[fleetPath];
   writeFileSync(new URL('./recording.json', import.meta.url), JSON.stringify(record) + '\n');
   console.log('검증된 합성 응답 ' + paths.length + '개를 저장했습니다. ' + record.capturedAt);
 }

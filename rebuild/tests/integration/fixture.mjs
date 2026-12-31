@@ -34,7 +34,7 @@ for (const signal of ['SIGINT', 'SIGTERM'])
   });
 
 function command(bin, args, { env = process.env, timeout = 30000, input, binary = false } = {}) {
-  const result = spawnSync(bin, args, { timeout, env, input, windowsHide: true, maxBuffer: 4 * 1024 * 1024 });
+  const result = spawnSync(bin, args, { timeout, env, input, windowsHide: true, maxBuffer: 8 * 1024 * 1024 });
   if (result.status !== 0) {
     // Never emit CLI arguments, output or credentials.
     const cause = result.error?.code ?? 'exit ' + result.status;
@@ -277,7 +277,7 @@ export function objectNames() {
 
 export function restoreObject(name, bytes) {
   assert.ok(dir && processes.size === 0, 'Restore requires a stopped app');
-  assert.match(name, /^synthetic-v[12]-seed-4[23]\/(raw\.ndjson|result\.json|failures\.json)$/);
+  assert.match(name, /^synthetic-(?:v1-seed-4[23]|v[23]-seed-42)\/(raw\.ndjson|result\.json|failures\.json)$/);
   const path = join(dir, 'object.bin');
   writeFileSync(path, bytes, { flag: 'wx', mode: 0o600 });
   try {
@@ -419,7 +419,10 @@ export const expected = {
   'synthetic-v2-seed-42': [1000, 500, 300, 200, 0],
 };
 
-export async function records(api, total = 3, plan = Object.keys(expected)) {
+// Preserve the three-input sequence used by the worker and broker fault drills.
+export const batchExpected = { ...expected, 'synthetic-v3-seed-42': [20_000, 15_000, 3_000, 2_000, 0] };
+
+export async function records(api, total = 3, plan = Object.keys(batchExpected)) {
   const jobs = await api('/api/jobs/observation');
   const runs = await api('/api/demo/runs');
   const outcomes = {};
@@ -431,7 +434,7 @@ export async function records(api, total = 3, plan = Object.keys(expected)) {
     assert.equal(run.status, 'COMPLETED');
     assert.deepEqual(
       [run.inputCount, run.successCount, run.failureCount, run.duplicateCount, run.pendingCount],
-      expected[run.id.split('-job-')[0]],
+      batchExpected[run.id.split('-job-')[0]],
     );
     const job = jobs.items.find((item) => item.id === run.id);
     assert.ok(job.completedAt && job.exportedAt);

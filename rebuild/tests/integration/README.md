@@ -31,9 +31,9 @@ node tests/integration/combined.mjs
 ## 처리 완료 후 재기동
 
 1. 두 JVM에서 각각 `/actuator/health/readiness`가 `UP`이 될 때까지 기다린다. 웹 서버가 먼저 열려도 시작 작업이 끝나기 전에는 결과를 비교하지 않는다.
-2. `/api/jobs/observation`과 `/api/demo/runs`에서 세 작업의 처리·저장 완료와 [시나리오별 건수](../scenarios/README.md)를 확인한다.
-3. Garage에서 세 작업의 원본·결과·실패 파일 9개를 직접 읽어 SHA-256을 DB에 기록된 값과 비교한다. 원본 행 수와 API 상세의 판정 1,024건, 실패 배열도 확인한다.
-4. Kafka 토픽 `lab-rebuild-v1`의 0번 파티션에서 그룹 `lab-rebuild-worker-v1`이 커밋한 위치와 로그 끝이 모두 3이고, 남은 메시지가 0건인지 확인한다.
+2. `/api/jobs/observation`과 `/api/demo/runs`에서 네 작업의 처리·저장 완료와 [시나리오별 건수](../scenarios/README.md)를 확인한다.
+3. Garage에서 네 작업의 원본·결과·실패 파일 12개를 직접 읽어 SHA-256을 DB에 기록된 값과 비교한다. 원본 행 수와 API 상세의 판정 21,024건, 실패 배열도 확인한다.
+4. Kafka 토픽 `lab-rebuild-v1`의 0번 파티션에서 그룹 `lab-rebuild-worker-v1`이 커밋한 위치와 로그 끝이 모두 4이고, 남은 메시지가 0건인지 확인한다.
 5. 재기동 전후 작업의 시작·완료·저장 시각, 요약, 객체 해시, Kafka 위치를 비교한다.
 
 ## 처리 중 worker 강제 종료와 대기 worker의 자동 인계

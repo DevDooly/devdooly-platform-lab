@@ -149,4 +149,20 @@ class SensorRulesTest {
         assertThat(classify(List.of())).isEmpty();
         assertThat(classify(input)).isEqualTo(classify(input));
     }
+
+    @Test void twoPassesKeepIndependentSensorClocksAndGlobalEventIds() {
+        var rows = classify(Samples.fleet());
+        assertThat(rows).hasSize(20_000);
+        assertThat(rows.stream().map(Outcome::sensorId).distinct().count()).isEqualTo(10_000);
+        var reasons = List.of("ACCEPTED", "ACCEPTED", "ACCEPTED", "ACCEPTED", "ACCEPTED",
+                "INVALID_TIMESTAMP", "OUT_OF_ORDER", "OUT_OF_RANGE", "DUPLICATE_EVENT_ID", "DUPLICATE_EVENT_ID");
+        for (int i = 0; i < 10_000; i++) {
+            var first = rows.get(i);
+            var second = rows.get(i + 10_000);
+            assertThat(first.reason()).isEqualTo("ACCEPTED");
+            assertThat(second.sensorId()).isEqualTo(first.sensorId());
+            assertThat(second.sequence()).isEqualTo(i + 10_001);
+            assertThat(second.reason()).isEqualTo(reasons.get(i % 10));
+        }
+    }
 }

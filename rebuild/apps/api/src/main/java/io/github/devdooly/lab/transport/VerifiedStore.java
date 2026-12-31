@@ -2,7 +2,7 @@ package io.github.devdooly.lab.transport;
 
 /** Persist a new object or verify an existing one. Never replace a conflicting object. */
 public interface VerifiedStore extends AutoCloseable {
-    int MAX_BYTES = 1 << 20;
+    int MAX_BYTES = 4 << 20;
 
     void ensure(String key, byte[] expected);
 
@@ -15,7 +15,7 @@ public interface VerifiedStore extends AutoCloseable {
             throw new IllegalArgumentException("Invalid lab object key");
         }
         if (expected == null || expected.length > MAX_BYTES) {
-            throw new IllegalArgumentException("Object must be at most 1 MiB");
+            throw new IllegalArgumentException("Object must be at most 4 MiB");
         }
         return expected.clone();
     }
