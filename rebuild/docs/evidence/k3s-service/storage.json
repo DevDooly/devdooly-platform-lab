@@ -1,0 +1,87 @@
+{
+  "kind": "k3s-storage-loss",
+  "schemaVersion": 1,
+  "target": 1,
+  "images": {
+    "sql": "sha256:53ef799caed285438d88678b529b4ff24406d4788f47ab8a74bb2212c707899a",
+    "garage": "sha256:c7746d213b6809acdd57ab4b7c48f9e2636e4382a3a63e3ee845a1e82df40209"
+  },
+  "before": {
+    "synced": [
+      1,
+      2,
+      3
+    ],
+    "garageUp": [
+      1,
+      2,
+      3
+    ],
+    "applied": [
+      6,
+      6,
+      6
+    ]
+  },
+  "during": {
+    "synced": [
+      2,
+      3
+    ],
+    "garageUp": [
+      2,
+      3
+    ],
+    "applied": [
+      8,
+      8
+    ]
+  },
+  "after": {
+    "synced": [
+      1,
+      2,
+      3
+    ],
+    "garageUp": [
+      1,
+      2,
+      3
+    ],
+    "applied": [
+      9,
+      9,
+      9
+    ]
+  },
+  "node": {
+    "notReadyObservedMs": 76131,
+    "leaderDuring": 3,
+    "survivors": [
+      2,
+      3
+    ],
+    "crossApiWriteRead": true,
+    "unreachable": true,
+    "appliedDuring": 2211,
+    "rejoinedMs": 27456,
+    "leaderAfter": 3,
+    "returnedApplied": 2433,
+    "sameNodeIds": true,
+    "rebootedOnlyTarget": true,
+    "sameEtcdIds": true,
+    "markerPreserved": true
+  },
+  "garageRepair": [
+    "tables",
+    "blocks"
+  ],
+  "recoveredMs": 64068,
+  "rows": 3,
+  "objects": 3,
+  "localBlocksPerNode": 3,
+  "sameVolumes": true,
+  "returnedWrite": true,
+  "commit": "79adae5ada1f0cc7dea902a1a094544aa8b252bf",
+  "recordedAt": "2026-12-30T23:46:51.722535+00:00"
+}

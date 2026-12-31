@@ -4,6 +4,26 @@
 
 [원본 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)과 별도 브랜치에서 새 구현을 검증했다. 원본의 과거 운영 성공 기록은 아래 결과에 포함하지 않았다.
 
+## K3s 세 노드에서 서비스 전체 검증
+
+2026-12-31 UTC · GitHub 호스팅 Ubuntu 러너 · K3s v1.37.4+k3s1 · MariaDB 11.8.9 · Garage 2.4.1 · Kafka 4.1.2
+
+[저장소 실험](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52863605123) · [앱 배치](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52865623214) · [VM 순차 종료](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52867101934) · [재현 순서](../tests/service/) · [원본 결과](evidence/k3s-service/service.json)
+
+한 번에 한 대씩 세 차례 VM을 강제 종료했습니다. 매번 두 노드가 새 작업 두 건을 처리했고 원래 디스크로 복귀한 뒤 새 작업 한 건을 더 받았습니다. 최종 **작업 12건, 판정 4,096건, 객체 36개**를 대조했고 Kafka 미처리는 0건이었습니다. VM 종료부터 워커 인계 확인까지 7.02초~7.70초, 첫 작업 완료까지 14.77초~77.73초가 걸렸습니다. 부팅 요청부터 세 노드의 데이터 대조까지는 66.18초~72.33초가 걸렸습니다.
+
+| 종료 VM | 담당 워커 | 전원 중단 | 인계 확인 | 첫 작업 완료 | 복구 대조 | 조회 성공 / 실패 | 개별 실패 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 → 2 | 97.54초 | 7.09초 | 14.77초 | 66.52초 | 130 / 0 | 4 |
+| 2 | 2 → 3 | 94.90초 | 7.02초 | 77.73초 | 72.33초 | 127 / 0 | 4 |
+| 3 | 3 → 1 | 128.85초 | 7.70초 | 40.17초 | 66.18초 | 175 / 0 | 4 |
+
+중단 중 API 조회에서 개별 접속 시도 12회가 실패했습니다. 세 주소를 재시도한 클라이언트의 최종 결과는 성공 432건, 실패 0건입니다. API 읽기의 첫 시도는 중단된 VM으로 보냈습니다. 세 차례에 걸쳐 제출한 새 작업 9건은 모두 첫 시도에 접수됐습니다. 응답 간격에는 전환 지연과 조회 주기가 포함됩니다. 첫 작업 시간은 제출 프로세스 시작부터 큐 처리, 저장 완료 확인까지 포함합니다. 전원 중단 시간은 검사하는 동안 재기동을 보류한 시간입니다.
+
+한 호스트의 KVM 게스트 세 대에서 실험했습니다. Garage 복귀 시 테이블과 블록 복구를 실행했습니다. 물리 호스트 전체 장애나 네트워크 분리, 외부 로드밸런서의 가용성은 검증하지 않았습니다. 별도의 무작위 384 KiB 객체는 중단 중에만 썼고 표의 앱 객체 수에서 제외했습니다. [첫 실패](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52861493666)에서 S3 응답으로는 로컬 복제 완료를 판단할 수 없음을 확인했습니다. [복구 조치를 포함한 결과](evidence/k3s-service/storage.json)와 [세 노드 기준값](evidence/k3s-service/placement.json)을 함께 보관합니다.
+
+기록을 다시 검사하려면 `rebuild/`에서 `PYTHONPATH=tests/nodes python3 -X utf8 tests/service/verify_service.py docs/evidence/k3s-service/service.json`을 실행합니다. PowerShell에서는 `$env:PYTHONPATH="tests/nodes"`를 먼저 설정한 뒤 `python -X utf8 tests/service/verify_service.py docs/evidence/k3s-service/service.json`을 실행합니다.
+
 ## K3s 세 노드에서 Kafka 가동 중 한 대씩 강제 종료
 
 2026-12-30 UTC · GitHub 호스팅 Ubuntu 러너 1대 · KVM 게스트 3대 · v1.37.4+k3s1 · Apache Kafka 4.1.2

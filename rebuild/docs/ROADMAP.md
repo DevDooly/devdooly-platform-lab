@@ -44,7 +44,7 @@
 
 - [x] [세 노드에서 MariaDB와 Garage 복제·장애·복귀](../tests/service/)
 - [x] [API·워커·Kafka와 저장소를 함께 배치하고 세 노드의 처리 결과 대조](../tests/service/)
-- [ ] [활성 워커 VM 세 대의 순차 종료·작업 인계·복구와 공개 결과 검증](../tests/service/outage.py)
+- [x] [활성 워커 VM 세 대의 순차 종료·작업 인계·복구와 공개 결과 검증](evidence/k3s-service/service.json)
 
 ## 단계별 판단 기준
 

@@ -1,0 +1,129 @@
+{
+  "kind": "k3s-service",
+  "schemaVersion": 1,
+  "k3s": "v1.37.4+k3s1",
+  "storageImages": {
+    "sql": "sha256:53ef799caed285438d88678b529b4ff24406d4788f47ab8a74bb2212c707899a",
+    "garage": "sha256:c7746d213b6809acdd57ab4b7c48f9e2636e4382a3a63e3ee845a1e82df40209"
+  },
+  "kafkaLayout": {
+    "nodes": [
+      {
+        "node": 1,
+        "broker": 1,
+        "controller": 101
+      },
+      {
+        "node": 2,
+        "broker": 2,
+        "controller": 102
+      },
+      {
+        "node": 3,
+        "broker": 3,
+        "controller": 103
+      }
+    ],
+    "boundVolumes": 6,
+    "directories": 6,
+    "imageConfig": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+    "podNetwork": true
+  },
+  "app": {
+    "jarSha256": "31be40ea662880ccc846600c6fd24758257b4636d69612bd4513fdfdddb77a28",
+    "imageConfig": "sha256:66b3f664ea627d23fb735e3223a3201bb18aaadd73a68c61a2f95393511c8b4d"
+  },
+  "baseline": {
+    "records": 3,
+    "events": 1024,
+    "verifiedObjects": 9,
+    "logSha256": "01102d7c5c7258b206ef97178ab26dae1a61a3995ca9f3f406cb97ac5f21e324",
+    "apis": [
+      1,
+      2,
+      3
+    ],
+    "worker": {
+      "owner": 1,
+      "generation": 1
+    },
+    "storage": {
+      "synced": [
+        1,
+        2,
+        3
+      ],
+      "garageUp": [
+        1,
+        2,
+        3
+      ],
+      "applied": [
+        72,
+        72,
+        73
+      ]
+    },
+    "kafka": {
+      "data": {
+        "isr": [
+          1,
+          2,
+          3
+        ],
+        "minIsr": 2,
+        "replicas": [
+          1,
+          2,
+          3
+        ],
+        "leader": 1,
+        "replicaLag": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "uncleanElection": false
+      },
+      "offsets": {
+        "isr": [
+          1,
+          2,
+          3
+        ],
+        "minIsr": 2,
+        "replicas": [
+          1,
+          2,
+          3
+        ],
+        "leader": 3,
+        "replicaLag": {
+          "1": 0,
+          "2": 0,
+          "3": 0
+        },
+        "uncleanElection": false
+      },
+      "position": {
+        "committed": 3,
+        "end": 3,
+        "lag": 0
+      },
+      "brokers": [
+        1,
+        2,
+        3
+      ],
+      "controller": 102,
+      "epoch": 2,
+      "voters": [
+        101,
+        102,
+        103
+      ]
+    }
+  },
+  "commit": "894d652914d839eefbabd6891b936ffb5624c845",
+  "recordedAt": "2026-12-30T23:59:49.679776+00:00"
+}

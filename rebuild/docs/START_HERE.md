@@ -63,6 +63,8 @@ Get-FileHash -Algorithm SHA256 -Path .local/objects/synthetic-v1-seed-42/*
 
 ## 7. 리더 전환과 소비 위치 복원 구분하기
 
+[플랫폼](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **활성 워커가 있는 노드를 끄면**에서 VM 1~3을 고르고 단계별로 담당 워커와 세대 번호를 비교한다. 노드 중단 중에는 두 API, 두 Galera 멤버와 두 Garage 노드가 응답한다. 복구 뒤에도 워커 세대가 그대로인지, 다시 접수하면 작업 수만 한 건 늘어나는지 확인한다. [원본 측정값](evidence/k3s-service/service.json)에는 클라이언트의 개별 실패와 최종 요청 실패가 따로 있다.
+
 [플랫폼](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)의 **K3s 노드가 한 대 멈추면**에서 1차에서 2번 VM을 선택한다. **종료 전**의 작업·소비 위치·KRaft·etcd 리더를 찾고 **단절 확인**에서 어느 노드가 이어받았는지 읽는다. **재합류**를 눌러 두 ISR이 3으로 돌아와도 커밋 위치는 그대로인지 확인한다. **다시 쓰기**에서는 복귀한 브로커가 리더가 되고 커밋이 한 칸 전진해야 한다. 같은 단계에서 다른 VM을 선택해 결과를 비교할 수 있다.
 
 [측정 조건과 원본 검사](../tests/nodes/README.md)에서 첫 작업 완료와 노드 단절 감지의 차이를 살핀다. 여기서는 동일 호스트의 KVM 게스트를 한 대씩 종료했다. 아래는 같은 Docker 엔진에서 Kafka 프로세스를 개별 중단하는 실험이다.
