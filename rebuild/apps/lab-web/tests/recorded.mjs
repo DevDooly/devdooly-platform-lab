@@ -1,3 +1,4 @@
+import serviceEvidence from '../../../docs/evidence/k3s-service/service.json' with { type: 'json' };
 import nodeEvidence from '../../../docs/evidence/k3s-nodes/outage.json' with { type: 'json' };
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -30,6 +31,35 @@ try {
   for (const link of links) {
     assert.ok(link.startsWith(base + 'snapshots/'));
     JSON.parse(await readFile(resolve(dist, link.slice(base.length)), 'utf8'));
+  }
+  const service = page.locator('.service-drill');
+  const guests = service.getByRole('group', { name: '서비스 장애 실험 선택' }).getByRole('button');
+  const serviceSteps = service.getByRole('group', { name: '서비스 복구 단계' }).getByRole('button');
+  assert.equal(await guests.count(), 3);
+  assert.equal(await serviceSteps.count(), 4);
+  assert.equal(await service.locator('a[href$="/k3s-service/service.json"]').count(), 1);
+  for (const [index, cycle] of serviceEvidence.cycles.entries()) {
+    await guests.nth(index).click();
+    assert.equal(await serviceSteps.nth(1).getAttribute('aria-pressed'), 'true');
+    for (const [i, key] of ['before', 'during', 'recovered', 'newWrite'].entries()) {
+      await serviceSteps.nth(i).click();
+      const state = cycle[key];
+      const owner = state.worker;
+      assert.equal(
+        await service.locator('.service-owner b').textContent(),
+        '활성 워커 ' + owner.owner + '번 · ' + owner.generation + '세대',
+      );
+      assert.deepEqual(await service.locator('dd').allInnerTexts(), [
+        state.apis.length + '대',
+        state.storage.synced.length + '대',
+        state.storage.garageUp.length + '대',
+        state.kafka.data.isr.length + ' / 3',
+        state.records + '건',
+        state.events.toLocaleString('ko-KR') + '건',
+        state.verifiedObjects + '개',
+        state.kafka.position.lag + '건',
+      ]);
+    }
   }
   const nodes = page.locator('.node-drill');
   const rounds = nodes.getByRole('group', { name: '종료한 가상 머신' }).getByRole('button');

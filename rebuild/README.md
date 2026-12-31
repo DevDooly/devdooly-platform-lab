@@ -10,6 +10,10 @@
 
 [배포 실험](docs/DELIVERY.md)에서 Jenkins의 지문 검사, Argo CD 자동 동기화, 준비 실패와 Git 복귀를 확인한다. [실제 보고서](docs/evidence/k3s-rollback.json)의 `releases`에서 기준 이미지 A의 지문을 찾고 `stages`의 처음과 마지막 Pod가 사용한 지문과 비교한다. GitHub Pages [플랫폼 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)에서 네 단계를 선택해 당시 상태를 볼 수 있다.
 
+## API와 저장소까지 함께 끄고 복구하기
+
+한 번에 한 대씩 세 차례 VM을 강제 종료했습니다. 매번 두 노드가 새 작업 두 건을 처리했고 원래 디스크로 복귀한 뒤 새 작업 한 건을 더 받았습니다. 최종 **작업 12건, 판정 4,096건, 객체 36개**를 대조했고 Kafka 미처리는 0건이었습니다. 중단 중 API 조회에서 개별 접속 시도 12회가 실패했습니다. 세 주소를 재시도한 클라이언트의 최종 결과는 성공 432건, 실패 0건입니다. [재현 절차](tests/service/) · [측정값](docs/evidence/k3s-service/service.json) · [공개 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+
 ## K3s 노드 전체가 멈췄을 때 확인하기
 
 [공개 실험](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [구성 결정](docs/adr/0005-kafka-k3s.md) · [실행 순서](tests/nodes/README.md) · [세 노드의 실측](docs/evidence/k3s-nodes/outage.json)

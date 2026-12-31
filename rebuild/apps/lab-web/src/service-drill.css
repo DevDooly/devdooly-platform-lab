@@ -1,0 +1,64 @@
+.service-drill .node-rounds {
+  display: flex;
+  gap: clamp(12px, 4vw, 32px);
+  border-bottom: 1px solid var(--line);
+  margin: 10px 0 4px;
+}
+.service-drill .node-steps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.service-drill .node-steps::before {
+  left: 12.5%;
+  right: 12.5%;
+}
+.service-owner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  padding: 10px 14px;
+  color: #184e40;
+  background: #e8f6f1;
+  border-left: 3px solid var(--green);
+  border-radius: 0 8px 8px 0;
+}
+.service-owner span {
+  font-weight: 600;
+  font-size: 13px;
+}
+.service-times {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0 10px;
+}
+.service-times strong {
+  display: block;
+  color: var(--ink);
+  font-size: 18px;
+}
+@media (max-width: 700px) {
+  .service-times,
+  .service-drill .drill-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .service-drill .drill-facts div {
+    display: block;
+  }
+  .service-drill .node-rounds {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .service-drill .node-rounds span {
+    display: none;
+  }
+  .service-drill .node-steps button {
+    font-size: 12px;
+  }
+  .service-drill .node-steps {
+    align-items: start;
+  }
+}
