@@ -20,6 +20,8 @@
 
 각 실험의 성공 180,000건, 검증 실패 36,000건, 의도적 입력 중복 24,000건이 예상과 일치했습니다. [검증 방법과 원본](rebuild/docs/evidence/fleet/) · [장애 시점별로 보기](https://devdooly-platform-lab.devdooly.workers.dev/#platform)
 
+[K3s 네트워크 분할 실험](rebuild/tests/partition/)은 VM을 켜 둔 채 한 대와 두 대 사이의 통신만 차단합니다. 양쪽의 쓰기 응답과 복구 후 실제 저장 결과를 별도로 확인합니다.
+
 ## 실험별 결과와 재현 방법
 
 [Cloudflare 자동 배포](rebuild/docs/CLOUDFLARE.md) · [현재 배포 커밋](https://devdooly-platform-lab.devdooly.workers.dev/release.json) · [로컬 실행](rebuild/) · [실습 순서](rebuild/docs/START_HERE.md) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [관련 기술 기록](https://devdooly.github.io/TIL/)
