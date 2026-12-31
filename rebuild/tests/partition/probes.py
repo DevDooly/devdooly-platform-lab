@@ -1,11 +1,12 @@
 """Negative writes from the isolated side. A transport failure alone is not a SQL rejection."""
 import re
+import secrets
 import socket
 import subprocess as sp
 
 from app_spec import JAVA
 from cluster import etcd, status
-from machine import NODES, check, ip, run
+from machine import NODES, check, ip, run, wait_for
 from manifests import PORTS
 
 
@@ -14,13 +15,36 @@ def local(lab, i, role, *command):
     prefix = ['sudo', '-n', '/usr/local/bin/k3s', 'crictl']
     cid = lab.ssh(i, *prefix, 'ps', '--name', '^' + role + '$', '-q')
     check(re.fullmatch('[0-9a-f]{12,64}', cid), 'Expected one ' + role + ' container')
-    # Keep stderr and the inner status in one stream. A CRI streaming exit
-    # status can reach the client before the final diagnostic on stderr.
-    wrapper = '"$@" 2>&1; rc=$?; printf "\\nLAB_PROBE_EXIT=%s\\n" "$rc"'
-    raw = lab.ssh(i, *prefix, 'exec', cid, '/bin/sh', '-c', wrapper, 'probe', *command, timeout=75)
-    output, sep, code = raw.rpartition('\nLAB_PROBE_EXIT=')
-    check(sep and code.isdigit(), 'Incomplete local command result')
-    return int(code), output.strip()
+    # Persist a unique, private result *inside this disposable container*. A
+    # broken exec stream must never repeat the write or simulate a refusal.
+    path = '/tmp/lab-check-' + secrets.token_hex(12)
+    wrapper = """
+umask 077
+result=$1
+shift
+"$@" > "$result.log" 2>&1
+rc=$?
+if [ "$1" = java ]; then
+    # Keep the summary small even when Spring emits a full stack trace.
+    grep -Ei -o 'LAB_SUBMITTED|WSREP|1047|08S01|not yet prepared|starting Lab|[A-Za-z]+Exception|connection is not available|failed to obtain jdbc connection|could not open jdbc connection' "$result.log" | sort -u > "$result.out"
+else
+    cat "$result.log" > "$result.out"
+fi
+printf '\\nLAB_PROBE_EXIT=%s\\n' "$rc" >> "$result.out"
+mv "$result.out" "$result"
+"""
+    try:
+        lab.ssh(i, *prefix, 'exec', cid, '/bin/sh', '-c', wrapper, 'probe', path, *command, timeout=75)
+    except (RuntimeError, sp.TimeoutExpired):
+        print('Checking independent receipt from', role, 'on VM', i)
+
+    def receipt():
+        raw = lab.ssh(i, *prefix, 'exec', cid, '/bin/cat', path)
+        output, sep, code = raw.rpartition('LAB_PROBE_EXIT=')
+        check(sep and code.isdigit(), 'Incomplete local command result')
+        return int(code), output.strip()
+
+    return wait_for('local ' + role + ' receipt', receipt, 45, 1)
 
 
 def db(lab, i, query):

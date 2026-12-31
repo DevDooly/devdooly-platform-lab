@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import unittest
 
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from probes import local
 from verify_partition import validate
@@ -14,11 +14,13 @@ from wire import DIRECTIONS, rules
 class PartitionTest(unittest.TestCase):
     def test_status_must_come_from_inside_the_container(self):
         lab = Mock()
-        lab.ssh.side_effect = ['a'*64, 'ERROR 1047 (08S01) WSREP unavailable\nLAB_PROBE_EXIT=1',
-                               'b'*64, 'incomplete']
+        lab.ssh.side_effect = ['a'*64, '', 'ERROR 1047 (08S01) WSREP unavailable\nLAB_PROBE_EXIT=1',
+                               'b'*64, '', 'incomplete']
         self.assertEqual(local(lab, 1, 'sql', 'mariadb'), (1, 'ERROR 1047 (08S01) WSREP unavailable'))
-        with self.assertRaises(RuntimeError):
-            local(lab, 1, 'sql', 'mariadb')
+        with patch('probes.wait_for', side_effect=lambda name, fn, *_: fn()):
+            with self.assertRaises(RuntimeError):
+                local(lab, 1, 'sql', 'mariadb')
+        self.assertEqual(sum('/bin/sh' in c.args for c in lab.ssh.call_args_list), 2)
 
     def test_rules(self):
         for target in (1, 2, 3):
