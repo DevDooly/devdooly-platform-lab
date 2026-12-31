@@ -42,12 +42,13 @@ def drill(store, probe, ids, known, submit, target, probes):
             handoff = pool.submit(takeover)
             # A request is allowed to arrive while etcd or the database is electing.
             # The CLI's submit operation is idempotent for the same run ID and input hash.
-            submit(lab, successor, ids, BASE[1] + f'-job-aftercut{target}', retry=True)
+            first = submit(lab, successor, ids, BASE[1] + f'-job-aftercut{target}')
             first_ms = elapsed(started)
             promoted = handoff.result()
             loss, value = infra.result()
         down(lab, target)
-        submit(lab, next(i for i in alive if i != successor), ids, BASE[2] + f'-job-unreachable{target}')
+        second = submit(lab, next(i for i in alive if i != successor), ids,
+                        BASE[2] + f'-job-unreachable{target}')
         # The synthetic input may deduplicate. A fresh large random block proves
         # that new bytes must actually arrive on the returning disk.
         probes.append(store.write(successor, target))
@@ -67,13 +68,14 @@ def drill(store, probe, ids, known, submit, target, probes):
     controls = store.read(NODES, probes)
     after = evidence(store, probe, NODES, ids, successor, target + 1)
     restored = elapsed(restart)
-    submit(lab, target, ids, BASE[0] + f'-job-return{target}')
+    returned = submit(lab, target, ids, BASE[0] + f'-job-return{target}')
     final = evidence(store, probe, NODES, ids, successor, target + 1)
     quorum(lab, NODES, known)
     print('Guest', target, 'recovered and accepted new work. Client', client)
     return {'target': target, 'before': pre, 'during': during, 'recovered': after, 'newWrite': final,
             'client': client, 'replicatedControlBlocks': controls,
-             'promotionObservedMs': promoted, 'firstJobMs': first_ms, 'restoredMs': restored,
+            'submitAttempts': [first, second, returned],
+            'promotionObservedMs': promoted, 'firstJobMs': first_ms, 'restoredMs': restored,
             'node': {'cut': 'KVM guest SIGKILL', 'leaderBefore': initial['leader'],
                      'offThroughBothJobsMs': held, 'samePodClaims': True, 'sameDirectories': True,
                      **loss, **recovery}}

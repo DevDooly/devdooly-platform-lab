@@ -28,22 +28,27 @@ def deploy(store, kafka):
     print('Three APIs read the target revision. Three local sessions, one replicated owner.')
 
 
-def submit(lab, via, ids, key, retry=False):
+def submit(lab, via, ids, key):
     check(key not in ids, 'Duplicate test ID')
     # Keep the HTTP surface read-only. Use the existing non-web submit process on a live VM.
+    attempts = 0
+
     def send():
+        nonlocal attempts
+        attempts += 1
+        print('Submitting', key, 'on', via, 'attempt', attempts)
         output = lab.k(via, '-n', NS, 'exec', f'api-{via}-0', '--', *JAVA,
                        '--lab.role=submit', '--spring.flyway.enabled=false', '--lab.run-id=' + key,
                        timeout=75)
         return check('LAB_SUBMITTED' in output, 'No submission confirmation')
 
-    if retry:
-        wait_for('submit during election', send, 100)
-    else:
-        send()
+    # A kubectl exec reply may be lost or a Galera transaction may lose certification
+    # even after Kubernetes notices the outage. Never generate a second job identity.
+    wait_for('submit ' + key, send, 150, 3)
     ids.append(key)
     wait_for('worker release ' + key, lambda: done(via, ids), 180)
     print('Processed', key, 'submitted on', via)
+    return attempts
 
 
 def exercise(lab, kafka, nodes, initial):

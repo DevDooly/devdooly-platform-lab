@@ -33,6 +33,8 @@ def validate(report):
         active = server(node, target)
         required(node, 'samePodClaims', 'sameDirectories')
         positive(c, 'firstJobMs', 'promotionObservedMs', 'restoredMs')
+        check(len(c['submitAttempts']) == 3 and all(type(n) is int and n > 0 for n in c['submitAttempts']),
+              'Submission attempts')
         held = node['offThroughBothJobsMs']
         check(held > max(c['firstJobMs'], c['promotionObservedMs'], node['notReadyObservedMs']),
               'Rebooted too soon')
