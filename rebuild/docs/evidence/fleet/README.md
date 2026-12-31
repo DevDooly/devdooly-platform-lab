@@ -9,6 +9,7 @@
 | [Kafka 각 실험](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438568) | 3 | 60,000 | 45,000 | 9,000 | 6,000 | 9 | [5종 기록](kafka/) |
 | [K3s Kafka 노드](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438514) | 12 | 240,000 | 180,000 | 36,000 | 24,000 | 36 | [장애와 복구](k3s-nodes/outage.json) |
 | [K3s 전체 서비스](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438515) | 12 | 240,000 | 180,000 | 36,000 | 24,000 | 36 | [장애와 복구](k3s-service/service.json) |
+| [K3s 네트워크 분할](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52908053961) | 12 | 240,000 | 180,000 | 36,000 | 24,000 | 36 | [양쪽 쓰기와 재합류](partition/) |
 
 ## 누락과 중복을 확인한 방법
 
@@ -43,7 +44,7 @@
 
 첫 조회는 중단한 VM으로 보냈고 각 조회에 약 12초의 재시도 시간을 두었다. 복구 대조는 재부팅 요청부터 모든 API, DB 복제본, Garage와 Kafka를 확인한 시점까지 측정했다. Garage의 테이블·블록 복구 절차를 포함한다.
 
-호스트 한 대의 KVM 게스트 세 대에서 한 번에 VM 하나만 종료했다. 호스트 전체 장애, 네트워크 분리, 외부 로드밸런서는 시험 범위 밖이다. 위 시간은 반복 작업의 관측값이며 서비스 중단 시간으로 해석하지 않는다.
+위 두 전원 차단 실험은 호스트 한 대의 KVM 게스트 세 대에서 한 번에 VM 하나만 종료했다. [네트워크 단절](partition/)은 별도로 검증했다. 호스트 전체 장애, 네트워크 분리, 외부 로드밸런서는 시험 범위 밖이다. 위 시간은 반복 작업의 관측값이며 서비스 중단 시간으로 해석하지 않는다.
 
 ## 저장한 보고서 다시 검사하기
 

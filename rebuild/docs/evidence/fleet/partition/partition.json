@@ -1,0 +1,1432 @@
+{
+  "kind": "k3s-network-partition",
+  "schemaVersion": 1,
+  "k3s": "v1.37.4+k3s1",
+  "storageImages": {
+    "sql": "sha256:53ef799caed285438d88678b529b4ff24406d4788f47ab8a74bb2212c707899a",
+    "garage": "sha256:c7746d213b6809acdd57ab4b7c48f9e2636e4382a3a63e3ee845a1e82df40209"
+  },
+  "kafkaLayout": {
+    "nodes": [
+      {
+        "node": 1,
+        "broker": 1,
+        "controller": 101
+      },
+      {
+        "node": 2,
+        "broker": 2,
+        "controller": 102
+      },
+      {
+        "node": 3,
+        "broker": 3,
+        "controller": 103
+      }
+    ],
+    "boundVolumes": 6,
+    "directories": 6,
+    "imageConfig": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+    "podNetwork": true
+  },
+  "app": {
+    "jarSha256": "5e3c6545c02a7aceb312c67f9bd05b2355a8d363e90d07d201d8737c52c47ec5",
+    "imageConfig": "sha256:714168ca54e65a1a76a923d2b965bf3b999d2d3d41b80119e2b7e725c8247a4a"
+  },
+  "cycles": [
+    {
+      "target": 1,
+      "before": {
+        "records": 3,
+        "events": 60000,
+        "integrity": {
+          "jobs": 3,
+          "uniqueSequences": 60000,
+          "success": 45000,
+          "uniqueSuccessIds": 45000,
+          "failed": 9000,
+          "duplicateInputs": 6000
+        },
+        "verifiedObjects": 9,
+        "logSha256": "c3e0147d55e975379d0f9ac7b34974a6acaf2b3a1312b4e38285d98645466ac4",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 1,
+          "generation": 1
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            111,
+            111,
+            111
+          ]
+        },
+        "kafka": {
+          "data": {
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "offsets": {
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "position": {
+            "end": 3,
+            "committed": 3,
+            "lag": 0
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 102,
+          "epoch": 1,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "during": {
+        "records": 5,
+        "events": 100000,
+        "integrity": {
+          "jobs": 5,
+          "uniqueSequences": 100000,
+          "success": 75000,
+          "uniqueSuccessIds": 75000,
+          "failed": 15000,
+          "duplicateInputs": 10000
+        },
+        "verifiedObjects": 15,
+        "logSha256": "51bf6065ba9befe4c1a6241ee84f1b9cc9709fd37dceb09fe8f0032a2cef6dcc",
+        "apis": [
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 2,
+          "generation": 2
+        },
+        "storage": {
+          "synced": [
+            2,
+            3
+          ],
+          "garageUp": [
+            2,
+            3
+          ],
+          "applied": [
+            190,
+            191
+          ]
+        },
+        "kafka": {
+          "data": {
+            "isr": [
+              2,
+              3
+            ],
+            "replicaLag": {
+              "2": 0,
+              "3": 0
+            },
+            "leader": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "uncleanElection": false
+          },
+          "offsets": {
+            "isr": [
+              2,
+              3
+            ],
+            "replicaLag": {
+              "2": 0,
+              "3": 0
+            },
+            "leader": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "uncleanElection": false
+          },
+          "position": {
+            "lag": 0,
+            "end": 5,
+            "committed": 5
+          },
+          "brokers": [
+            2,
+            3
+          ],
+          "controller": 102,
+          "epoch": 1,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "recovered": {
+        "records": 5,
+        "events": 100000,
+        "integrity": {
+          "jobs": 5,
+          "uniqueSequences": 100000,
+          "success": 75000,
+          "uniqueSuccessIds": 75000,
+          "failed": 15000,
+          "duplicateInputs": 10000
+        },
+        "verifiedObjects": 15,
+        "logSha256": "51bf6065ba9befe4c1a6241ee84f1b9cc9709fd37dceb09fe8f0032a2cef6dcc",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 2,
+          "generation": 2
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            276,
+            276,
+            276
+          ]
+        },
+        "kafka": {
+          "data": {
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 2,
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "offsets": {
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 2,
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "position": {
+            "committed": 5,
+            "end": 5,
+            "lag": 0
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 102,
+          "epoch": 1,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "newWrite": {
+        "records": 6,
+        "events": 120000,
+        "integrity": {
+          "jobs": 6,
+          "uniqueSequences": 120000,
+          "success": 90000,
+          "uniqueSuccessIds": 90000,
+          "failed": 18000,
+          "duplicateInputs": 12000
+        },
+        "verifiedObjects": 18,
+        "logSha256": "d4b12f8dfa8066f38f731875f4eb5000fd8726e72f49e200d180ce2627fb63da",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 2,
+          "generation": 2
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            313,
+            313,
+            313
+          ]
+        },
+        "kafka": {
+          "data": {
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 2,
+            "uncleanElection": false
+          },
+          "offsets": {
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 2,
+            "uncleanElection": false
+          },
+          "position": {
+            "lag": 0,
+            "committed": 6,
+            "end": 6
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 102,
+          "epoch": 1,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "paths": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "drops": [
+        583,
+        549,
+        283,
+        252
+      ],
+      "sameBootsAndNodes": true,
+      "fencedMs": 7364,
+      "successorObservedMs": 12850,
+      "firstJobMs": 82213,
+      "unknownObservedMs": 83981,
+      "partitionMs": 118436,
+      "reconciledMs": 46135,
+      "submitAttempts": [
+        1,
+        1,
+        1
+      ],
+      "retriedRunId": "synthetic-v3-seed-42-job-aftercut1",
+      "minority": {
+        "sqlErrors": [
+          1047,
+          1047
+        ],
+        "submitRejected": "DB_UNAVAILABLE",
+        "brokerNoAck": "TimeoutException",
+        "etcdNoAck": true,
+        "etcdError": "unavailable",
+        "voterStates": [
+          "no-leader",
+          "unavailable"
+        ],
+        "etcdMarkerAbsent": true,
+        "garagePut": "timeout",
+        "garageReads": [
+          404,
+          404,
+          404
+        ]
+      },
+      "majority": {
+        "etcdLeader": 3,
+        "applied": 3382,
+        "markerReadBack": true,
+        "returnedApplied": 3616,
+        "metadataReplicas": 2,
+        "blocks": 1
+      }
+    },
+    {
+      "target": 2,
+      "before": {
+        "records": 6,
+        "events": 120000,
+        "integrity": {
+          "jobs": 6,
+          "uniqueSequences": 120000,
+          "success": 90000,
+          "uniqueSuccessIds": 90000,
+          "failed": 18000,
+          "duplicateInputs": 12000
+        },
+        "verifiedObjects": 18,
+        "logSha256": "d4b12f8dfa8066f38f731875f4eb5000fd8726e72f49e200d180ce2627fb63da",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 2,
+          "generation": 2
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            347,
+            347,
+            347
+          ]
+        },
+        "kafka": {
+          "data": {
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 2,
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "offsets": {
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 2,
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "position": {
+            "committed": 6,
+            "end": 6,
+            "lag": 0
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 102,
+          "epoch": 1,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "during": {
+        "records": 8,
+        "events": 160000,
+        "integrity": {
+          "jobs": 8,
+          "uniqueSequences": 160000,
+          "success": 120000,
+          "uniqueSuccessIds": 120000,
+          "failed": 24000,
+          "duplicateInputs": 16000
+        },
+        "verifiedObjects": 24,
+        "logSha256": "371686bee7019350a426cebe9124ed31c3d1b56060981128c853d6489977040f",
+        "apis": [
+          1,
+          3
+        ],
+        "worker": {
+          "owner": 3,
+          "generation": 3
+        },
+        "storage": {
+          "synced": [
+            1,
+            3
+          ],
+          "garageUp": [
+            1,
+            3
+          ],
+          "applied": [
+            530,
+            530
+          ]
+        },
+        "kafka": {
+          "data": {
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "isr": [
+              1,
+              3
+            ],
+            "replicaLag": {
+              "1": 0,
+              "3": 0
+            },
+            "uncleanElection": false
+          },
+          "offsets": {
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "isr": [
+              1,
+              3
+            ],
+            "replicaLag": {
+              "1": 0,
+              "3": 0
+            },
+            "uncleanElection": false
+          },
+          "position": {
+            "end": 8,
+            "committed": 8,
+            "lag": 0
+          },
+          "brokers": [
+            1,
+            3
+          ],
+          "controller": 101,
+          "epoch": 2,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "recovered": {
+        "records": 8,
+        "events": 160000,
+        "integrity": {
+          "jobs": 8,
+          "uniqueSequences": 160000,
+          "success": 120000,
+          "uniqueSuccessIds": 120000,
+          "failed": 24000,
+          "duplicateInputs": 16000
+        },
+        "verifiedObjects": 24,
+        "logSha256": "371686bee7019350a426cebe9124ed31c3d1b56060981128c853d6489977040f",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 3,
+          "generation": 3
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            612,
+            612,
+            612
+          ]
+        },
+        "kafka": {
+          "data": {
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "uncleanElection": false
+          },
+          "offsets": {
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "uncleanElection": false
+          },
+          "position": {
+            "lag": 0,
+            "end": 8,
+            "committed": 8
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 101,
+          "epoch": 2,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "newWrite": {
+        "records": 9,
+        "events": 180000,
+        "integrity": {
+          "jobs": 9,
+          "uniqueSequences": 180000,
+          "success": 135000,
+          "uniqueSuccessIds": 135000,
+          "failed": 27000,
+          "duplicateInputs": 18000
+        },
+        "verifiedObjects": 27,
+        "logSha256": "7517bad1779cdd1627236ab1f9b5d4bd64de029d914032f0d401097aa8cd8337",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 3,
+          "generation": 3
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            652,
+            652,
+            652
+          ]
+        },
+        "kafka": {
+          "data": {
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 1,
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "offsets": {
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 1,
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "position": {
+            "committed": 9,
+            "end": 9,
+            "lag": 0
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 101,
+          "epoch": 2,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "paths": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "drops": [
+        379,
+        632,
+        617,
+        289
+      ],
+      "sameBootsAndNodes": true,
+      "fencedMs": 7359,
+      "successorObservedMs": 12899,
+      "firstJobMs": 31975,
+      "unknownObservedMs": 53636,
+      "partitionMs": 145193,
+      "reconciledMs": 44639,
+      "submitAttempts": [
+        1,
+        3,
+        1
+      ],
+      "retriedRunId": "synthetic-v3-seed-42-job-aftercut2",
+      "minority": {
+        "sqlErrors": [
+          1047,
+          1047
+        ],
+        "submitRejected": "DB_UNAVAILABLE",
+        "brokerNoAck": "TimeoutException",
+        "etcdNoAck": true,
+        "etcdError": "unavailable",
+        "voterStates": [
+          "no-leader",
+          "unavailable"
+        ],
+        "etcdMarkerAbsent": true,
+        "garagePut": "timeout",
+        "garageReads": [
+          404,
+          404,
+          404
+        ]
+      },
+      "majority": {
+        "etcdLeader": 1,
+        "applied": 4297,
+        "markerReadBack": true,
+        "returnedApplied": 4802,
+        "metadataReplicas": 2,
+        "blocks": 2
+      }
+    },
+    {
+      "target": 3,
+      "before": {
+        "records": 9,
+        "events": 180000,
+        "integrity": {
+          "jobs": 9,
+          "uniqueSequences": 180000,
+          "success": 135000,
+          "uniqueSuccessIds": 135000,
+          "failed": 27000,
+          "duplicateInputs": 18000
+        },
+        "verifiedObjects": 27,
+        "logSha256": "7517bad1779cdd1627236ab1f9b5d4bd64de029d914032f0d401097aa8cd8337",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 3,
+          "generation": 3
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            693,
+            693,
+            693
+          ]
+        },
+        "kafka": {
+          "data": {
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 3,
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "offsets": {
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 3,
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "position": {
+            "committed": 9,
+            "end": 9,
+            "lag": 0
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 101,
+          "epoch": 2,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "during": {
+        "records": 11,
+        "events": 220000,
+        "integrity": {
+          "jobs": 11,
+          "uniqueSequences": 220000,
+          "success": 165000,
+          "uniqueSuccessIds": 165000,
+          "failed": 33000,
+          "duplicateInputs": 22000
+        },
+        "verifiedObjects": 33,
+        "logSha256": "5b2a8e5ba51da77b96004e95e6f55251e3a0b459e02572ba6dd7faec1502e7a9",
+        "apis": [
+          1,
+          2
+        ],
+        "worker": {
+          "owner": 1,
+          "generation": 4
+        },
+        "storage": {
+          "synced": [
+            1,
+            2
+          ],
+          "garageUp": [
+            1,
+            2
+          ],
+          "applied": [
+            776,
+            776
+          ]
+        },
+        "kafka": {
+          "data": {
+            "isr": [
+              1,
+              2
+            ],
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 1,
+            "replicaLag": {
+              "1": 0,
+              "2": 0
+            },
+            "uncleanElection": false
+          },
+          "offsets": {
+            "isr": [
+              1,
+              2
+            ],
+            "minIsr": 2,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "leader": 1,
+            "replicaLag": {
+              "1": 0,
+              "2": 0
+            },
+            "uncleanElection": false
+          },
+          "position": {
+            "committed": 11,
+            "end": 11,
+            "lag": 0
+          },
+          "brokers": [
+            1,
+            2
+          ],
+          "controller": 101,
+          "epoch": 2,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "recovered": {
+        "records": 11,
+        "events": 220000,
+        "integrity": {
+          "jobs": 11,
+          "uniqueSequences": 220000,
+          "success": 165000,
+          "uniqueSuccessIds": 165000,
+          "failed": 33000,
+          "duplicateInputs": 22000
+        },
+        "verifiedObjects": 33,
+        "logSha256": "5b2a8e5ba51da77b96004e95e6f55251e3a0b459e02572ba6dd7faec1502e7a9",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 1,
+          "generation": 4
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            873,
+            873,
+            873
+          ]
+        },
+        "kafka": {
+          "data": {
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "offsets": {
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "position": {
+            "lag": 0,
+            "end": 11,
+            "committed": 11
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 101,
+          "epoch": 2,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "newWrite": {
+        "records": 12,
+        "events": 240000,
+        "integrity": {
+          "jobs": 12,
+          "uniqueSequences": 240000,
+          "success": 180000,
+          "uniqueSuccessIds": 180000,
+          "failed": 36000,
+          "duplicateInputs": 24000
+        },
+        "verifiedObjects": 36,
+        "logSha256": "5fc88dc62fb788d6ff142d3cc5564240f5c70b22c8ca5c26d368aadeab514caa",
+        "apis": [
+          1,
+          2,
+          3
+        ],
+        "worker": {
+          "owner": 1,
+          "generation": 4
+        },
+        "storage": {
+          "synced": [
+            1,
+            2,
+            3
+          ],
+          "garageUp": [
+            1,
+            2,
+            3
+          ],
+          "applied": [
+            933,
+            933,
+            933
+          ]
+        },
+        "kafka": {
+          "data": {
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "offsets": {
+            "replicaLag": {
+              "1": 0,
+              "2": 0,
+              "3": 0
+            },
+            "leader": 1,
+            "replicas": [
+              1,
+              2,
+              3
+            ],
+            "minIsr": 2,
+            "isr": [
+              1,
+              2,
+              3
+            ],
+            "uncleanElection": false
+          },
+          "position": {
+            "end": 12,
+            "committed": 12,
+            "lag": 0
+          },
+          "brokers": [
+            1,
+            2,
+            3
+          ],
+          "controller": 101,
+          "epoch": 2,
+          "voters": [
+            101,
+            102,
+            103
+          ]
+        }
+      },
+      "paths": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "drops": [
+        311,
+        322,
+        727,
+        612
+      ],
+      "sameBootsAndNodes": true,
+      "fencedMs": 7225,
+      "successorObservedMs": 12778,
+      "firstJobMs": 82017,
+      "unknownObservedMs": 83498,
+      "partitionMs": 118223,
+      "reconciledMs": 58073,
+      "submitAttempts": [
+        1,
+        1,
+        1
+      ],
+      "retriedRunId": "synthetic-v3-seed-42-job-aftercut3",
+      "minority": {
+        "sqlErrors": [
+          1047,
+          1047
+        ],
+        "submitRejected": "DB_UNAVAILABLE",
+        "brokerNoAck": "TimeoutException",
+        "etcdNoAck": true,
+        "etcdError": "connection refused",
+        "voterStates": [
+          "no-leader",
+          "unavailable"
+        ],
+        "etcdMarkerAbsent": true,
+        "garagePut": "timeout",
+        "garageReads": [
+          404,
+          404,
+          404
+        ]
+      },
+      "majority": {
+        "etcdLeader": 2,
+        "applied": 5567,
+        "markerReadBack": true,
+        "returnedApplied": 5820,
+        "metadataReplicas": 2,
+        "blocks": 3
+      }
+    }
+  ],
+  "commit": "935fb14e07a34468bf01b697e77d7034c562ec93",
+  "recordedAt": "2026-12-31T05:42:16.082592+00:00"
+}

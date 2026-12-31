@@ -2,6 +2,7 @@ import { endpoint, recorded, runLabel, type Snapshot } from './model.ts';
 import { Icon } from './Icon.tsx';
 import WorkerPanel from './WorkerPanel.tsx';
 import Delivery from './Delivery.tsx';
+import PartitionDrill from './PartitionDrill.tsx';
 import ServiceDrill from './ServiceDrill.tsx';
 import NodeDrill from './NodeDrill.tsx';
 import KafkaCluster from './KafkaCluster.tsx';
@@ -12,6 +13,7 @@ export const stamp = (iso: string) => new Date(iso).toLocaleString('ko-KR', { ho
 export default function Platform({ snapshot }: { snapshot?: Snapshot }) {
   return (
     <div className="platform">
+      {recorded && <PartitionDrill />}
       {recorded && <ServiceDrill />}
       {recorded && <NodeDrill />}
       {recorded && <KafkaCluster />}

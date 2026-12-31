@@ -1,3 +1,4 @@
+import partition from '../../../docs/evidence/fleet/partition/partition.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import baseline from '../../../docs/evidence/fleet/kafka/baseline.json' with { type: 'json' };
@@ -95,4 +96,40 @@ test('two independent K3s clusters retain identical log prefixes through all six
   }
   checkProof(nodes, 12);
   assert.equal(nodes.logSha256, previous.logSha256);
+});
+
+test('a single worker generation advances on each split, with no committed minority marker or extra job', () => {
+  assert.equal(partition.kind, 'k3s-network-partition');
+  assert.equal(partition.schemaVersion, 1);
+  assert.deepEqual(
+    partition.cycles.map((c) => c.target),
+    [1, 2, 3],
+  );
+  for (const [i, c] of partition.cycles.entries()) {
+    const alive = [1, 2, 3].filter((n) => n !== c.target);
+    const other = service.cycles[i];
+    assert.equal(c.sameBootsAndNodes, true);
+    assert.deepEqual(
+      c.paths.map((path) => path.reduce((a, b) => a + b, 0)),
+      [6, 2, 6],
+    );
+    assert.ok(c.drops.length === 4 && c.drops.every((v) => v > 0));
+    assert.deepEqual(c.minority.sqlErrors, [1047, 1047]);
+    assert.ok(['WSREP', 'DB_UNAVAILABLE'].includes(c.minority.submitRejected));
+    assert.equal(c.minority.etcdNoAck && c.minority.etcdMarkerAbsent, true);
+    assert.match(c.minority.brokerNoAck, /Exception$/);
+    assert.deepEqual(c.minority.garageReads, [404, 404, 404]);
+    assert.ok(c.majority.markerReadBack && c.majority.returnedApplied >= c.majority.applied);
+    for (const key of ['before', 'during', 'recovered', 'newWrite'] as const) {
+      const p = c[key],
+        ref = other[key];
+      checkProof(p, ref.records);
+      assert.equal(p.logSha256, ref.logSha256);
+      assert.deepEqual(p.worker, ref.worker);
+      assert.equal(p.kafka.position.lag, 0);
+      assert.deepEqual(p.kafka.data.isr, key === 'during' ? alive : [1, 2, 3]);
+      assert.deepEqual(p.storage.synced, p.apis);
+      assert.deepEqual(p.storage.garageUp, p.apis);
+    }
+  }
 });
