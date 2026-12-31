@@ -4,7 +4,7 @@ Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해�
 
 [포트폴리오](https://devdooly.github.io/devdooly-platform-lab/) · [새 실험실](https://devdooly.github.io/devdooly-platform-lab/rebuild/) · [재구현 로드맵](rebuild/docs/ROADMAP.md) · [원본 범위·다음 작업](docs/AUTONOMOUS_WORK.md) · [시작 안내](docs/START_HERE.md) · [진행 목록](docs/ROADMAP.md) · [다음 개발 계획](docs/NEXT_STEPS.md)
 
-**[K3s 전체 서비스](rebuild/tests/service/)** · [저장소 장애 실험](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52863605123)에서 VM 한 대가 꺼진 동안 SQL과 S3 쓰기를 확인하고, 복귀한 디스크의 블록을 대조합니다. 세 VM에 각각 API·워커·MariaDB·Garage·Kafka 브로커·KRaft 컨트롤러를 함께 두고 [전체 처리를 검증합니다](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-service-nodes.yml).
+**[K3s 전체 서비스 장애 실험](rebuild/tests/service/)** · 활성 워커와 etcd·Kafka 토픽 리더를 같은 VM에 모아 강제 종료합니다. 두 노드에서 API 조회와 새 작업을 확인하고, 복귀한 노드의 SQL 행·객체·Kafka 복제본을 대조합니다. [저장소](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52863605123) · [전체 실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-service-nodes.yml)
 
 ## [새 실험실에서 센서 데이터 비교하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/)
 
