@@ -1,10 +1,29 @@
 {
   "name": "devdooly-platform-lab",
+  "main": "worker/index.mjs",
   "compatibility_date": "2026-06-01",
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "./dist-cloudflare",
+    "binding": "BOOTSTRAP",
+    "run_worker_first": true,
     "not_found_handling": "none"
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DEMO",
+        "class_name": "Demo"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Demo"
+      ]
+    }
+  ]
 }

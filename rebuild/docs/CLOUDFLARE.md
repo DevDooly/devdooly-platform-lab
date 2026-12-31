@@ -13,17 +13,28 @@ npm run build:cloudflare
 npm run test:cloudflare
 ```
 
-- [빌드 스크립트](../apps/lab-web/scripts/cloudflare.mjs)가 도메인 루트용 `dist-cloudflare/`를 만든다. HTML, 로고, 번들, 검증한 [공개 JSON](../apps/lab-web/scripts/recording.mjs) 7개만 허용한다.
+- [빌드 스크립트](../apps/lab-web/scripts/cloudflare.mjs)가 도메인 루트용 `dist-cloudflare/`를 만든다. HTML, 로고, 번들, 검증한 [공개 JSON](../apps/lab-web/scripts/recording.mjs)과 파일별 SHA-256을 담은 `release.json`을 허용한다.
 - [브라우저 검사](../apps/lab-web/tests/recorded.mjs)는 외부 요청과 `/api/` 요청을 차단하고 각 시나리오를 원본과 대조한다. GitHub Actions의 Verify local lab에서도 두 공개 경로를 각각 검사한다.
 - [GitHub Pages](https://devdooly.github.io/devdooly-platform-lab/rebuild/)는 기존 하위 경로와 빌드 방식을 유지한다. 기본 로컬 빌드는 Spring Boot API에 연결한다. 이 두 빌드의 `dist/`는 Cloudflare에 업로드하지 않는다.
 
-## 게시
+## main 자동 배포
 
-검증한 산출물이 있는 같은 디렉터리에서 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/get-started/)를 사용한다. [설정](../apps/lab-web/wrangler.jsonc)의 이름은 이 프로젝트 전용이다. 별도 계정에서 재현할 때는 해당 계정에서 사용할 이름을 지정한다.
+[Deploy Cloudflare demo](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/cloudflare-demo.yml)는 경로 필터 없이 main의 모든 push에서 실행한다. PR 검사에서는 배포 권한을 요청하지 않는다.
+
+1. Node.js 24에서 잠금 파일 기준으로 의존성을 설치하고 배포 규칙 테스트와 브라우저 검사를 통과한 정적 파일을 보관한다.
+2. `cloudflare-demo` 환경은 main 브랜치만 허용한다. 게시 작업이 최신 main을 다시 확인하고 [GitHub OIDC](https://docs.github.com/en/actions/reference/security/oidc)로 해당 파일 목록의 SHA-256에 한정된 단기 토큰을 발급받는다.
+3. [Worker](../apps/lab-web/worker/index.mjs)는 서명과 저장소, 워크플로, 브랜치, 환경, 실행 유형을 확인한다. Cloudflare의 [Durable Object](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)에서 커밋과 각 파일을 검증하고 한 트랜잭션으로 전환한다. 직전 버전의 번들도 한 세대 유지한다.
+4. [공개 배포 정보](https://devdooly-platform-lab.devdooly.workers.dev/release.json)의 커밋, HTML과 모든 정적 파일의 SHA-256, API 경로의 404를 [검사](../apps/lab-web/scripts/check-cloudflare.mjs)한다.
+
+빌드나 업로드가 실패하면 이전 파일을 계속 제공한다. 검증 실패 시 Actions 로그를 확인한 뒤 최신 main의 워크플로를 다시 실행한다. 이미 게시한 변경을 되돌리려면 해당 커밋을 revert해 main에 병합한다. 더 오래된 실행 번호로는 덮어쓸 수 없다.
+
+## 배포 기반을 변경할 때
+
+앱과 데이터 갱신은 위 과정으로 끝난다. Worker 코드나 바인딩을 변경할 때만 로그인된 관리자 환경에서 아래 명령으로 배포 기반을 갱신한다. 계정 로그인 정보와 Cloudflare API 토큰은 저장소에 등록하지 않는다. 처음 게시하기 전에는 Wrangler와 함께 올린 정적 파일을 제공한다.
 
 ```sh
 npx wrangler@4.177.0 deploy --config wrangler.jsonc --dry-run
 npx wrangler@4.177.0 deploy --config wrangler.jsonc
 ```
 
-게시 명령은 로그인된 계정의 Worker를 갱신한다. 배포할 때마다 공개 URL에서 HTML과 정적 파일을 대조하고 두 데모 링크를 새 브라우저에서 연다. 배포 권한은 로컬 Wrangler가 관리한다. GitHub Actions는 검사만 수행하며 Cloudflare 자격 증명을 사용하지 않는다.
+파일은 한 개당 7 MiB, 요청은 전체 20 MiB까지 허용한다. 인증 정책이나 경로 규칙을 바꿀 때는 [결정 기록](adr/0007-cloudflare.md)을 확인한다.
