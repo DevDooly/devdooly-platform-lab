@@ -16,14 +16,18 @@
 
 [Kafka 5개 실험](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438568)은 각각 작업 3개를 처리했습니다. 매번 **판정 60,000건 중 누락 0건, 중복 저장 0건, 같은 이벤트의 중복 성공 0건**이었습니다. 입력 중복 6,000건은 예상대로 걸러졌습니다. [같은 작업 ID 재접수 기록](rebuild/docs/evidence/fleet/kafka/handoff.json)
 
+**두 가지 K3s 구성에서 총 여섯 차례 VM 전원을 차단했습니다.** [Kafka와 KRaft를 배치한 구성](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438514)과 [API·워커·MariaDB·Garage까지 함께 배치한 구성](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438515)에서 각각 VM 3대를 차례로 강제 종료했습니다. 각 실험에서 작업 12개, 판정 240,000건, 파일 36개를 확인했습니다. **누락 0건 · 중복 저장 0건 · 같은 이벤트의 중복 성공 0건 · 최종 Kafka 미처리 0건**이었습니다.
+
+각 실험의 성공 180,000건, 검증 실패 36,000건, 의도적 입력 중복 24,000건이 예상과 일치했습니다. [검증 방법과 원본](rebuild/docs/evidence/fleet/) · [장애 시점별로 보기](https://devdooly-platform-lab.devdooly.workers.dev/#platform)
+
 ## 실험별 결과와 재현 방법
 
 [Cloudflare 자동 배포](rebuild/docs/CLOUDFLARE.md) · [현재 배포 커밋](https://devdooly-platform-lab.devdooly.workers.dev/release.json) · [로컬 실행](rebuild/) · [실습 순서](rebuild/docs/START_HERE.md) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [관련 기술 기록](https://devdooly.github.io/TIL/)
 
 | 직접 확인할 질문 | 실제로 확인한 결과 | 재현과 근거 |
 | --- | --- | --- |
-| [워커와 저장소가 같이 멈추면?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | VM 종료부터 워커 인계 확인까지 7.02초~7.70초, 첫 작업 완료까지 14.77초~77.73초가 걸렸습니다. 부팅 요청부터 세 노드의 데이터 대조까지는 66.18초~72.33초가 걸렸습니다. | [배치와 재현](rebuild/tests/service/) · [실측](rebuild/docs/evidence/k3s-service/service.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52867101934) · [워크플로](.github/workflows/rebuild-service-nodes.yml) |
-| [K3s 노드 한 대가 꺼져도 Kafka가 동작할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | VM 세 대를 한 대씩 강제 종료했습니다. 매번 **남은 두 노드에서 새 작업 2개**를 처리했고 복귀한 브로커에서 기존 로그를 다시 읽고 새 작업을 썼습니다. | [배치와 절차](rebuild/tests/nodes/) · [실측](rebuild/docs/evidence/k3s-nodes/outage.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52768339075) |
+| [워커와 저장소가 같이 멈추면?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | VM 종료부터 워커 인계 확인까지 7.37초~7.93초, 첫 작업 완료까지 67.94초~81.88초가 걸렸습니다. 부팅 요청부터 세 노드의 데이터 대조까지는 95.25초~105.81초가 걸렸습니다. | [배치와 재현](rebuild/tests/service/) · [실측](rebuild/docs/evidence/fleet/k3s-service/service.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438515) · [워크플로](.github/workflows/rebuild-service-nodes.yml) |
+| [K3s 노드 한 대가 꺼져도 Kafka가 동작할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | VM 세 대를 한 대씩 강제 종료했습니다. 매번 **남은 두 노드에서 새 작업 2개**를 처리했고 복귀한 브로커에서 기존 로그를 다시 읽고 새 작업을 썼습니다. | [배치와 절차](rebuild/tests/nodes/) · [실측](rebuild/docs/evidence/fleet/k3s-nodes/outage.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438514) |
 | [Kafka 리더가 멈춰도 작업을 처리할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 작업 리더와 소비 위치 리더를 차례로 끄고 각각 10.002초, 10.001초 뒤에 새 입력 2만 건의 판정과 저장을 확인했습니다. 복귀 후 두 토픽 모두 ISR 3개를 회복했습니다. | [실험](rebuild/tests/integration/ha/) · [실측](rebuild/docs/evidence/fleet/kafka/failover.json) · [Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-ha.yml) |
 | [K3s에서 Git 동기화가 끝났는데 왜 요청이 실패할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | Jenkins가 기대 지문과 다른 JAR을 차단했습니다. Argo CD에서 A → B → 준비 실패 → A를 재현했습니다. 엔드포인트 0개에서 Git을 되돌리고 같은 이미지와 저장 데이터를 확인했습니다. | [절차](rebuild/docs/DELIVERY.md) · [실측](rebuild/docs/evidence/k3s-rollback.json) · [Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-delivery.yml) |
 | [워커가 도중에 종료되면 어떻게 될까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 단일 Kafka 파티션에서 한 대가 처리하고 한 대가 대기합니다. DB 커밋 직전·직후와 파일 저장 사이에 JVM을 종료했고 세 번 모두 대기 워커가 이어받았습니다. | [설계](rebuild/docs/adr/0002-worker.md) · [실측](rebuild/docs/evidence/worker-recovery.json) · [직접 접수](rebuild/tests/integration/LIVE.md) |
@@ -33,27 +37,27 @@
 
 ### [활성 워커가 있는 VM을 끄면 어떻게 될까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
-한 번에 한 대씩 세 차례 VM을 강제 종료했습니다. 매번 두 노드가 새 작업 두 건을 처리했고 원래 디스크로 복귀한 뒤 새 작업 한 건을 더 받았습니다. 최종 **작업 12건, 판정 4,096건, 객체 36개**를 대조했고 Kafka 미처리는 0건이었습니다.
+한 번에 한 대씩 세 차례 VM을 강제 종료했습니다. 매번 두 노드가 새 작업 두 건을 처리했고 원래 디스크로 복귀한 뒤 새 작업 한 건을 더 받았습니다. 최종 **작업 12건, 판정 240,000건, 객체 36개**를 대조했고 Kafka 미처리는 0건이었습니다.
 
 | 종료 VM | 담당 워커 | 전원 중단 | 인계 확인 | 첫 작업 완료 | 복구 대조 | 조회 성공 / 실패 | 개별 실패 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1 → 2 | 97.54초 | 7.09초 | 14.77초 | 66.52초 | 130 / 0 | 4 |
-| 2 | 2 → 3 | 94.90초 | 7.02초 | 77.73초 | 72.33초 | 127 / 0 | 4 |
-| 3 | 3 → 1 | 128.85초 | 7.70초 | 40.17초 | 66.18초 | 175 / 0 | 4 |
+| 1 | 1 → 2 | 115.69초 | 7.38초 | 81.88초 | 101.40초 | 156 / 0 | 4 |
+| 2 | 2 → 3 | 114.49초 | 7.93초 | 78.53초 | 105.81초 | 154 / 0 | 4 |
+| 3 | 3 → 1 | 111.94초 | 7.37초 | 67.94초 | 95.25초 | 151 / 0 | 4 |
 
-중단 중 API 조회에서 개별 접속 시도 12회가 실패했습니다. 세 주소를 재시도한 클라이언트의 최종 결과는 성공 432건, 실패 0건입니다. 한 호스트의 KVM 게스트 세 대에서 실험했습니다. Garage 복귀 시 테이블과 블록 복구를 실행했습니다. 물리 호스트 전체 장애나 네트워크 분리, 외부 로드밸런서의 가용성은 검증하지 않았습니다.
+중단 중 작업 목록을 조회할 때 개별 접속 시도 12회가 실패했습니다. 세 API 주소를 번갈아 재시도한 결과 조회 461건이 모두 성공했습니다. 종료 직후를 포함해 성공 응답이 없던 최장 구간은 6.235초였습니다. 한 호스트의 KVM 게스트 세 대에서 실험했습니다. Garage 복귀 시 테이블과 블록 복구를 실행했습니다. 물리 호스트 전체 장애나 네트워크 분리, 외부 로드밸런서의 가용성은 검증하지 않았습니다.
 
 [![활성 워커와 API, DB, Garage 및 Kafka가 함께 중단된 노드의 작업 인계와 복구 기록](rebuild/docs/k3s-service.png)](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
 ### [세 노드의 장애와 복구를 단계별로 보기](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
-노드마다 브로커와 전용 KRaft 컨트롤러를 하나씩 배치했습니다. 첫 Kafka 장애 시험에서 **2번 VM**을 끄자 작업·소비 위치·KRaft·etcd 리더가 동시에 멈췄습니다. KRaft 리더는 102번에서 103번으로 바뀌었습니다. 작업과 소비 위치 토픽 모두 동기화된 복제본이 **3 → 2 → 3개**로 변했습니다.
+노드마다 브로커와 전용 KRaft 컨트롤러를 하나씩 배치했습니다. 첫 Kafka 장애 시험에서 **3번 VM**을 끄자 작업·소비 위치·KRaft·etcd 리더가 동시에 멈췄습니다. KRaft 리더는 103번에서 101번으로 바뀌었습니다. 작업과 소비 위치 토픽 모두 동기화된 복제본이 **3 → 2 → 3개**로 변했습니다.
 
-[![2번 VM이 꺼진 동안 두 K3s 노드가 작업을 완료하고 소비 위치가 5까지 전진한 실측 화면](rebuild/docs/k3s-nodes.png)](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+[![3번 VM이 꺼진 동안 두 K3s 노드가 작업을 완료하고 소비 위치가 5까지 전진한 실측 화면](rebuild/docs/k3s-nodes.png)](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
-같은 워커에서 **작업 12개 · 판정 4,096건 · 파일 36개**를 대조했습니다. 서로 다른 커널과 디스크를 쓰는 VM 세 대가 한 호스트에 있습니다. 워커·DB·객체 저장소는 장애 대상 밖에 두었습니다.
+같은 워커에서 **작업 12개 · 판정 240,000건 · 파일 36개**를 대조했습니다. 서로 다른 커널과 디스크를 쓰는 VM 세 대가 한 호스트에 있습니다. 워커·DB·객체 저장소는 장애 대상 밖에 두었습니다.
 
-[제어 영역 확인](rebuild/docs/evidence/k3s-node-quorum.json) · [파드와 저장소 배치](rebuild/docs/evidence/k3s-node-placement.json) · [노드별 시간과 판정 기준](rebuild/docs/VALIDATION.md) · [다시 실행하기](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-nodes.yml) · [설계 결정](rebuild/docs/adr/0005-kafka-k3s.md)
+[제어 영역 확인](rebuild/docs/evidence/fleet/k3s-nodes/quorum.json) · [파드와 저장소 배치](rebuild/docs/evidence/fleet/k3s-nodes/placement.json) · [노드별 시간과 판정 기준](rebuild/docs/evidence/fleet/) · [다시 실행하기](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-nodes.yml) · [설계 결정](rebuild/docs/adr/0005-kafka-k3s.md)
 
 ### Kafka 장애와 워커 인계
 

@@ -1,5 +1,6 @@
+import Integrity from './Integrity.tsx';
 import { useState } from 'react';
-import report from '../../../docs/evidence/k3s-service/service.json';
+import report from '../../../docs/evidence/fleet/k3s-service/service.json';
 import { repo } from './KafkaCluster.tsx';
 import './drills.css';
 import './node-drill.css';
@@ -11,7 +12,8 @@ const stages = [
   ['recovered', '데이터 복구'],
   ['newWrite', '다시 접수'],
 ] as const;
-const sec = (n: number) => (n / 1000).toFixed(2) + '초';
+const final = report.cycles[report.cycles.length - 1].newWrite;
+const sec = (n: number) => (n / 1000).toFixed(3) + '초';
 
 export default function ServiceDrill() {
   const [round, pick] = useState(0);
@@ -40,7 +42,7 @@ export default function ServiceDrill() {
     ['Garage 연결', storage.garageUp.length + '대'],
     ['Kafka ISR', kafka.data.isr.length + ' / 3'],
     ['작업 완료', state.records + '건'],
-    ['누적 판정', state.events.toLocaleString('ko-KR') + '건'],
+    ['커밋 / 로그 끝', kafka.position.committed + ' / ' + kafka.position.end],
     ['S3 해시 일치', state.verifiedObjects + '개'],
     ['Kafka 미처리', kafka.position.lag + '건'],
   ];
@@ -52,7 +54,8 @@ export default function ServiceDrill() {
       </div>
       <p>
         한 호스트의 K3s VM 세 대에 API, 워커, MariaDB, Garage, Kafka 브로커와 KRaft 컨트롤러를 한 세트씩
-        배치했습니다. 활성 워커가 있는 VM을 한 대씩 껐습니다.
+        배치했습니다. 활성 워커가 있는 VM을 한 대씩 껐습니다. 마지막 작업까지 판정{' '}
+        {final.events.toLocaleString('ko-KR')}건과 객체 {final.verifiedObjects}개를 대조했습니다.
       </p>
       <div className="node-rounds" role="group" aria-label="서비스 장애 실험 선택">
         {report.cycles.map((c, i) => (
@@ -99,6 +102,7 @@ export default function ServiceDrill() {
             </div>
           ))}
         </dl>
+        <Integrity proof={state} />
       </div>
       <div className="service-times">
         <div>
@@ -123,14 +127,15 @@ export default function ServiceDrill() {
         {cycle.submitAttempts[2]}회 시도했습니다.
       </p>
       <p>
-        첫 조회는 꺼진 VM으로 보냈습니다. 개별 접속 시도 {client.failedAttempts}회가 실패했습니다. 다른 API로
-        재시도한 결과, 조회 {client.successful}건이 성공하고 {client.failed}건이 실패했습니다. 중단 중 성공
-        응답이 없던 가장 긴 구간은 {sec(client.maxGapMs)}였습니다.
+        작업 목록 조회는 꺼진 VM에서 시작해 접속에 실패하면 다음 주소로 전환했습니다. 조회마다 약 12초의
+        재시도 시간을 뒀습니다. 개별 접속 시도 {client.failedAttempts}회가 실패했습니다. 최종적으로 조회{' '}
+        {client.successful}건이 성공하고 {client.failed}건이 실패했습니다. 중단 중 성공 응답이 없던 가장 긴
+        구간은 {sec(client.maxGapMs)}였습니다.
       </p>
       <p className="drill-links">
         <a href={repo + '/tests/service/README.md'}>재현 절차</a>{' '}
-        <a href={repo + '/docs/evidence/k3s-service/service.json'}>측정값</a>{' '}
-        <a href="https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52867101934">실행 기록</a>
+        <a href={repo + '/docs/evidence/fleet/k3s-service/service.json'}>측정값</a>{' '}
+        <a href="https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438515">실행 기록</a>
       </p>
     </section>
   );

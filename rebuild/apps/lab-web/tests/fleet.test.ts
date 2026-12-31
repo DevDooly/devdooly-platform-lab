@@ -5,6 +5,8 @@ import failover from '../../../docs/evidence/fleet/kafka/failover.json' with { t
 import durability from '../../../docs/evidence/fleet/kafka/durability.json' with { type: 'json' };
 import replacement from '../../../docs/evidence/fleet/kafka/replacement.json' with { type: 'json' };
 import handoff from '../../../docs/evidence/fleet/kafka/handoff.json' with { type: 'json' };
+import nodes from '../../../docs/evidence/fleet/k3s-nodes/outage.json' with { type: 'json' };
+import service from '../../../docs/evidence/fleet/k3s-service/service.json' with { type: 'json' };
 
 type Proof = Pick<typeof baseline, 'records' | 'events' | 'integrity' | 'verifiedObjects' | 'logSha256'>;
 
@@ -51,4 +53,46 @@ test('replaying the pending offset and resubmitting the completed ID preserve al
   assert.deepEqual(handoff.before.position, { committed: 2, end: 3, lag: 1 });
   assert.deepEqual(handoff.whileDown.position, { committed: 3, end: 3, lag: 0 });
   assert.deepEqual(handoff.recovered.position, handoff.whileDown.position);
+});
+
+test('two independent K3s clusters retain identical log prefixes through all six guest outages', () => {
+  for (const result of [nodes, service]) {
+    assert.equal(result.schemaVersion, 2);
+    assert.deepEqual(result.cycles.map((c) => c.target).sort(), [1, 2, 3]);
+  }
+  assert.equal(nodes.commit, service.commit);
+  assert.equal(nodes.jarSha256, baseline.jarSha256);
+  assert.match(service.app.jarSha256, /^[0-9a-f]{64}$/);
+  checkProof(service.baseline, 3);
+  assert.equal(service.baseline.logSha256, baseline.logSha256);
+  let previous = service.baseline;
+  for (const [index, c] of nodes.cycles.entries()) {
+    const s = service.cycles[index];
+    const n = 3 + 3 * index;
+    assert.equal(c.beforeProof.logSha256, previous.logSha256);
+    assert.deepEqual(c.outageProof, c.recoveredProof);
+    assert.equal(s.during.worker.generation, s.before.worker.generation + 1);
+    assert.notEqual(s.during.worker.owner, s.before.worker.owner);
+    assert.deepEqual(s.newWrite.worker, s.during.worker);
+    checkProof(c.firstProof, n + 1);
+    for (const [a, b, count, online] of [
+      [c.beforeProof, s.before, n, 3],
+      [c.outageProof, s.during, n + 2, 2],
+      [c.recoveredProof, s.recovered, n + 2, 3],
+      [c.newWriteProof, s.newWrite, n + 3, 3],
+    ] as const) {
+      checkProof(a, count);
+      checkProof(b, count);
+      assert.equal(a.logSha256, b.logSha256);
+      assert.deepEqual(b.kafka.position, { committed: count, end: count, lag: 0 });
+      assert.equal(b.apis.length, online);
+      assert.deepEqual(b.storage.synced, b.apis);
+      assert.deepEqual(b.storage.garageUp, b.apis);
+      assert.deepEqual(b.kafka.data.isr, b.apis);
+      assert.deepEqual(b.kafka.offsets.isr, b.apis);
+    }
+    previous = s.newWrite;
+  }
+  checkProof(nodes, 12);
+  assert.equal(nodes.logSha256, previous.logSha256);
 });

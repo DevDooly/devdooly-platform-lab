@@ -16,18 +16,18 @@
 
 ## API와 저장소까지 함께 끄고 복구하기
 
-한 번에 한 대씩 세 차례 VM을 강제 종료했습니다. 매번 두 노드가 새 작업 두 건을 처리했고 원래 디스크로 복귀한 뒤 새 작업 한 건을 더 받았습니다. 최종 **작업 12건, 판정 4,096건, 객체 36개**를 대조했고 Kafka 미처리는 0건이었습니다. 중단 중 API 조회에서 개별 접속 시도 12회가 실패했습니다. 세 주소를 재시도한 클라이언트의 최종 결과는 성공 432건, 실패 0건입니다. [재현 절차](tests/service/) · [측정값](docs/evidence/k3s-service/service.json) · [공개 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
+한 번에 한 대씩 세 차례 VM을 강제 종료했습니다. 매번 두 노드가 새 작업 두 건을 처리했고 원래 디스크로 복귀한 뒤 새 작업 한 건을 더 받았습니다. 최종 **작업 12건, 판정 240,000건, 객체 36개**를 대조했고 Kafka 미처리는 0건이었습니다. 중단 중 작업 목록을 조회할 때 개별 접속 시도 12회가 실패했습니다. 세 API 주소를 번갈아 재시도한 결과 조회 461건이 모두 성공했습니다. 종료 직후를 포함해 성공 응답이 없던 최장 구간은 6.235초였습니다. [재현 절차](tests/service/) · [측정값](docs/evidence/fleet/k3s-service/service.json) · [공개 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
 ## K3s 노드 전체가 멈췄을 때 확인하기
 
-[공개 실험](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [구성 결정](docs/adr/0005-kafka-k3s.md) · [실행 순서](tests/nodes/README.md) · [세 노드의 실측](docs/evidence/k3s-nodes/outage.json)
+[공개 실험](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [구성 결정](docs/adr/0005-kafka-k3s.md) · [실행 순서](tests/nodes/README.md) · [세 노드의 실측](docs/evidence/fleet/k3s-nodes/outage.json)
 
-독립적인 K3s 서버 세 대에 브로커와 전용 컨트롤러를 한 개씩 배치했다. 한 번에 VM 한 대를 강제 종료하고, 두 대가 새 작업을 처리한 뒤 같은 디스크로 복구했다. 복귀한 리더에서 이전 로그와 새 쓰기를 확인했다. 총 12개 작업의 판정 4,096건과 파일 36개를 대조했다. VM 셋은 하나의 호스트에서 동작하며, 워커·DB·객체 저장소는 중단 대상에 포함하지 않았다.
+독립적인 K3s 서버 세 대에 브로커와 전용 컨트롤러를 한 개씩 배치했다. 한 번에 VM 한 대를 강제 종료하고, 두 대가 새 작업을 처리한 뒤 같은 디스크로 복구했다. 복귀한 리더에서 이전 로그와 새 쓰기를 확인했다. 총 12개 작업의 판정 240,000건과 파일 36개를 대조했다. VM 셋은 하나의 호스트에서 동작하며, 워커·DB·객체 저장소는 중단 대상에 포함하지 않았다.
 
 실제 노드 시험은 [GitHub Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-nodes.yml)에서 실행한다. 저장한 기록만 다시 검증하려면 이 디렉터리에서 Python 3.11 이상으로 아래 명령을 사용한다.
 
 ```sh
-python3 -B tests/nodes/verify.py docs/evidence/k3s-nodes
+python3 -B tests/nodes/verify.py docs/evidence/fleet/k3s-nodes
 python3 -B -m unittest discover -s tests/nodes -v
 ```
 

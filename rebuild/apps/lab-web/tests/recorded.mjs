@@ -1,5 +1,5 @@
-import serviceEvidence from '../../../docs/evidence/k3s-service/service.json' with { type: 'json' };
-import nodeEvidence from '../../../docs/evidence/k3s-nodes/outage.json' with { type: 'json' };
+import serviceEvidence from '../../../docs/evidence/fleet/k3s-service/service.json' with { type: 'json' };
+import nodeEvidence from '../../../docs/evidence/fleet/k3s-nodes/outage.json' with { type: 'json' };
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -56,14 +56,21 @@ try {
   const serviceSteps = service.getByRole('group', { name: '서비스 복구 단계' }).getByRole('button');
   assert.equal(await guests.count(), 3);
   assert.equal(await serviceSteps.count(), 4);
-  assert.equal(await service.locator('a[href$="/k3s-service/service.json"]').count(), 1);
+  assert.equal(await service.locator('a[href$="/fleet/k3s-service/service.json"]').count(), 1);
   for (const [index, cycle] of serviceEvidence.cycles.entries()) {
     await guests.nth(index).click();
     assert.equal(await serviceSteps.nth(1).getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(
+      await service.locator('.service-times strong').allInnerTexts(),
+      [cycle.promotionObservedMs, cycle.firstJobMs, cycle.node.offThroughBothJobsMs, cycle.restoredMs].map(
+        (ms) => (ms / 1000).toFixed(3) + '초',
+      ),
+    );
     for (const [i, key] of ['before', 'during', 'recovered', 'newWrite'].entries()) {
       await serviceSteps.nth(i).click();
       const state = cycle[key];
       const owner = state.worker;
+      await checkIntegrity(service, state.records);
       assert.equal(
         await service.locator('.service-owner b').textContent(),
         '활성 워커 ' + owner.owner + '번 · ' + owner.generation + '세대',
@@ -74,7 +81,7 @@ try {
         state.storage.garageUp.length + '대',
         state.kafka.data.isr.length + ' / 3',
         state.records + '건',
-        state.events.toLocaleString('ko-KR') + '건',
+        state.kafka.position.committed + ' / ' + state.kafka.position.end,
         state.verifiedObjects + '개',
         state.kafka.position.lag + '건',
       ]);
@@ -86,7 +93,7 @@ try {
   assert.equal(await rounds.count(), 3);
   assert.equal(await phases.count(), 5);
   assert.equal(await phases.nth(2).getAttribute('aria-pressed'), 'true');
-  assert.equal(await nodes.locator('a[href$="/k3s-nodes/outage.json"]').count(), 1);
+  assert.equal(await nodes.locator('a[href$="/fleet/k3s-nodes/outage.json"]').count(), 1);
   await nodes.locator('summary').click();
   for (const [index, cycle] of nodeEvidence.cycles.entries()) {
     await rounds.nth(index).click();
@@ -133,9 +140,10 @@ try {
         cycle.recoveredProof,
         cycle.newWriteProof,
       ][i];
+      await checkIntegrity(nodes, proof.records);
       assert.equal(
         await nodes.locator('.node-progress strong').innerText(),
-        '판정 ' + proof.events.toLocaleString('ko-KR') + '건 · 파일 ' + proof.verifiedObjects + '개',
+        proof.verifiedObjects + '개 일치',
       );
     }
   }

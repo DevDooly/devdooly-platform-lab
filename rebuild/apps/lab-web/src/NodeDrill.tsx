@@ -1,6 +1,7 @@
+import Integrity from './Integrity.tsx';
 import { useState } from 'react';
-import evidence from '../../../docs/evidence/k3s-nodes/outage.json';
-import deployment from '../../../docs/evidence/k3s-nodes/placement.json';
+import evidence from '../../../docs/evidence/fleet/k3s-nodes/outage.json';
+import deployment from '../../../docs/evidence/fleet/k3s-nodes/placement.json';
 import { repo } from './KafkaCluster.tsx';
 import './drills.css';
 import './node-drill.css';
@@ -69,10 +70,10 @@ export default function NodeDrill() {
       (before.controller === target + 100
         ? 'KRaft와 etcd 리더도 이 VM에서 실행 중입니다.'
         : 'etcd 리더도 이 VM에 있고 KRaft 리더는 ' + before.controller + '번입니다.'),
-    'VM 종료를 확인하자마자 입력 12건을 보냈습니다. 같은 워커가 파일 저장과 소비 위치 커밋을 마칠 때까지 ' +
+    'VM 종료를 확인하자마자 입력 20,000건을 보냈습니다. 같은 워커가 파일 저장과 소비 위치 커밋을 마칠 때까지 ' +
       seconds(cycle.firstJobMs) +
       '가 걸렸습니다.',
-    'Kubernetes가 연결 단절을 확인한 뒤 입력 1,000건을 더 보냈습니다. 두 노드에서 작업을 마치고 소비 위치를 기록했습니다.',
+    'Kubernetes가 연결 단절을 확인한 뒤 입력 20,000건을 더 보냈습니다. 두 노드에서 작업을 마치고 소비 위치를 기록했습니다.',
     '기존 디스크로 부팅했습니다. 재시작 요청 후 ' +
       seconds(cycle.restoredMs) +
       '에 두 토픽의 동기화 복제본(ISR) 3개와 컨트롤러의 복구를 확인했습니다.',
@@ -90,7 +91,8 @@ export default function NodeDrill() {
       </div>
       <p>
         한 호스트의 VM 세 대를 한 번에 한 대씩 강제 종료했습니다. 브로커와 KRaft 컨트롤러가 한 쌍씩 멈춰도
-        외부 워커가 남은 두 노드로 새 작업을 처리했습니다.
+        외부 워커가 남은 두 노드로 새 작업을 처리했습니다. 세 차례에 걸쳐 판정 {fmt(evidence.events)}건과 파일{' '}
+        {evidence.verifiedObjects}개를 확인했습니다.
       </p>
       <div className="node-rounds" role="group" aria-label="종료한 가상 머신">
         {evidence.cycles.map((c, i) => (
@@ -170,11 +172,10 @@ export default function NodeDrill() {
           {note}
         </p>
         <div className="node-progress">
-          <span>여기까지 검증한 결과</span>
-          <strong>
-            판정 {fmt(proof.events)}건 · 파일 {proof.verifiedObjects}개
-          </strong>
+          <span>S3 파일 대조</span>
+          <strong>{proof.verifiedObjects}개 일치</strong>
         </div>
+        <Integrity proof={proof} />
       </div>
       <details className="node-time">
         <summary>VM {target}의 감지 시간과 복구 근거</summary>
@@ -210,8 +211,8 @@ export default function NodeDrill() {
       </details>
       <p className="drill-links">
         <a href={repo + '/tests/nodes/README.md'}>실험 절차</a>
-        <a href={repo + '/docs/evidence/k3s-nodes/outage.json'}>노드별 원본</a>
-        <a href="https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52768339075">
+        <a href={repo + '/docs/evidence/fleet/k3s-nodes/outage.json'}>노드별 원본</a>
+        <a href="https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438514">
           Actions 실행 기록
         </a>
       </p>
