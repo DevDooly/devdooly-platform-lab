@@ -30,6 +30,7 @@ kubeconfig.*
 node_modules/
 .astro/
 **/dist/
+.wrangler/
 .next/
 coverage/
 *.tsbuildinfo

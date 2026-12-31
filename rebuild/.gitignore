@@ -1,6 +1,8 @@
 **/target/
 **/node_modules/
 **/dist/
+**/dist-cloudflare/
+**/.wrangler/
 **/.astro/
 **/.local/
 *.log

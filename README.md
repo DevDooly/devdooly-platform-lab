@@ -1,12 +1,16 @@
 # DevDooly Platform Lab
 
-Java 서비스 개발부터 데이터 처리, 배포와 운영까지의 이해를 보여주는 **취업·이직용 개인 포트폴리오**입니다. 직접 만든 합성 센서 데이터로 처리 규칙과 오류 대응을 재현하고, 기술을 선택한 이유·구성·실제 검증 결과를 설명합니다. [TIL](https://devdooly.github.io/TIL/)에는 학습과 문제 해결 기록을 연결합니다. 개인 Lab의 검증 수치를 회사 업무 성과로 표현하지 않습니다.
+**[Cloudflare에서 데모 열기](https://devdooly-platform-lab.devdooly.workers.dev/)** &nbsp;·&nbsp; [센서 데이터 비교](https://devdooly-platform-lab.devdooly.workers.dev/#compare) &nbsp;·&nbsp; [K3s 노드 장애와 복구](https://devdooly-platform-lab.devdooly.workers.dev/#platform) &nbsp;·&nbsp; [기술 노트와 실습](https://devdooly-platform-lab.devdooly.workers.dev/#guide)
 
-[포트폴리오](https://devdooly.github.io/devdooly-platform-lab/) · [새 실험실](https://devdooly.github.io/devdooly-platform-lab/rebuild/) · [재구현 로드맵](rebuild/docs/ROADMAP.md) · [원본 범위·다음 작업](docs/AUTONOMOUS_WORK.md) · [시작 안내](docs/START_HERE.md) · [진행 목록](docs/ROADMAP.md) · [다음 개발 계획](docs/NEXT_STEPS.md)
+센서가 같은 이벤트를 두 번 보내면 어떻게 처리해야 할까요? 처리하던 서버가 꺼져도 결과를 믿을 수 있을까요? Java와 Spring Boot로 합성 센서 데이터를 처리하고, Kafka 재전달과 K3s 노드 장애를 재현한 개인 프로젝트입니다.
 
-## [새 실험실에서 센서 데이터 비교하기](https://devdooly.github.io/devdooly-platform-lab/rebuild/)
+로그인 없이 실험 당시의 기록을 살펴볼 수 있습니다. **[실행 비교](https://devdooly-platform-lab.devdooly.workers.dev/#compare)**에서 입력 12건 중 실패 3건과 중복 2건이 교정 후 어떻게 달라지는지 확인해 보세요. **[플랫폼](https://devdooly-platform-lab.devdooly.workers.dev/#platform)**에서는 VM을 한 대씩 끈 세 차례의 실험에서 워커가 작업을 이어받고 저장된 결과를 복구한 과정을 볼 수 있습니다.
 
-기준 입력 12건에서 실패 3건과 중복 2건을 찾고 교정 전후 다섯 행을 비교합니다. 공개 화면은 합성 입력과 실험 당시의 기록을 사용합니다. [로컬 실행](rebuild/) · [실습 순서](rebuild/docs/START_HERE.md) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [재구현 로드맵](rebuild/docs/ROADMAP.md)
+[포트폴리오](https://devdooly.github.io/devdooly-platform-lab/) · [GitHub Pages 데모](https://devdooly.github.io/devdooly-platform-lab/rebuild/) · [재구현 로드맵](rebuild/docs/ROADMAP.md) · [원본 범위·다음 작업](docs/AUTONOMOUS_WORK.md) · [시작 안내](docs/START_HERE.md) · [진행 목록](docs/ROADMAP.md) · [다음 개발 계획](docs/NEXT_STEPS.md)
+
+## 실험별 결과와 재현 방법
+
+[Cloudflare 배포 방법](rebuild/docs/CLOUDFLARE.md) · [로컬 실행](rebuild/) · [실습 순서](rebuild/docs/START_HERE.md) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [관련 기술 기록](https://devdooly.github.io/TIL/)
 
 | 직접 확인할 질문 | 실제로 확인한 결과 | 재현과 근거 |
 | --- | --- | --- |

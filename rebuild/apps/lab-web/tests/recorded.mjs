@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 
-const dist = resolve(import.meta.dirname, '../dist');
-const base = 'http://127.0.0.1/devdooly-platform-lab/rebuild/';
+const cloudflare = process.argv.includes('--cloudflare');
+const dist = resolve(import.meta.dirname, cloudflare ? '../dist-cloudflare' : '../dist');
+const base = cloudflare ? 'http://127.0.0.1/' : 'http://127.0.0.1/devdooly-platform-lab/rebuild/';
 const browser = await chromium.launch({ executablePath: process.env.LAB_BROWSER || undefined });
 try {
   const page = await browser.newPage({ serviceWorkers: 'block' });
