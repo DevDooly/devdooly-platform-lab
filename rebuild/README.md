@@ -1,5 +1,7 @@
 # DevDooly Platform Lab
 
+[Cloudflare 데모](https://devdooly-platform-lab.devdooly.workers.dev/) · [센서 입력 비교](https://devdooly-platform-lab.devdooly.workers.dev/#compare) · [노드 장애와 복구](https://devdooly-platform-lab.devdooly.workers.dev/#platform) · [정적 배포 방법](docs/CLOUDFLARE.md)
+
 **같은 데이터가 두 번 도착하면 무엇을 보존해야 할까?** 한 작업 안에서 센서가 같은 이벤트 ID를 보내면 중복으로 집계한다. Kafka가 이미 처리한 작업을 다시 보내면 최초 판정 결과와 처리 시각을 보존한다. 이 차이를 Java 코드와 실제 저장 결과로 확인하는 개인 개발 포트폴리오다.
 
 [원본 분석](docs/ORIGINAL.md) · [직접 따라 하기](docs/START_HERE.md) · [설계 결정](docs/adr/0001-rebuild.md) · [검증 결과](docs/VALIDATION.md) · [로드맵과 구현 범위](docs/ROADMAP.md)

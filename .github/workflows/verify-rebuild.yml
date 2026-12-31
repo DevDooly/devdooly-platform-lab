@@ -37,6 +37,11 @@ jobs:
         run: |
           npm run build
           node tests/recorded.mjs
+      - name: Verify the Cloudflare demo at the domain root with the API offline
+        working-directory: rebuild/apps/lab-web
+        run: |
+          npm run build:cloudflare
+          npm run test:cloudflare
       - name: Pull the same three digest-pinned local lab images
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         working-directory: rebuild
