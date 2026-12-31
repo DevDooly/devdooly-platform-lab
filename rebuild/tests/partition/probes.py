@@ -46,13 +46,28 @@ def refuse_sql(lab, i):
     return 1047
 
 
-def refuse_job(lab, i, key):
+def local_submit(lab, i, key, isolated=False):
     code, output = local(lab, i, 'api', *JAVA, '--lab.role=submit', '--spring.flyway.enabled=false',
                          '--lab.run-id=' + key)
-    check(code != 0 and 'LAB_SUBMITTED' not in output and
-          any(term in output.lower() for term in ('wsrep', '1047', '08s01', 'not yet prepared')),
-          'Expected a database refusal on minority submission')
-    return 'WSREP'
+    if not isolated:
+        check(code == 0 and 'LAB_SUBMITTED' in output, 'Local submit control failed')
+        return
+    # Pool acquisition can fail before a WSREP SQL code reaches the submitter.
+    # Classify only a database error, never a failed exec or a missing JVM.
+    text = output.lower()
+    explicit = any(word in text for word in ('wsrep', '1047', '08s01', 'not yet prepared'))
+    unavailable = any(word in text for word in (
+        'sqlexception', 'sqltransientconnectionexception', 'sqlnontransientconnectionexception',
+        'cannotcreatetransactionexception', 'cannotgetjdbcconnectionexception',
+        'connection is not available', 'failed to obtain jdbc connection', 'jdbcconnectionexception',
+        'could not open jdbc connection', 'hikaripool$poolinitializationexception'))
+    print('Minority CLI exit', code, 'submitted', 'LAB_SUBMITTED' in output,
+          'SQL categories', explicit, unavailable, 'started', 'starting lab' in text,
+          'error classes', sorted(set(re.findall(r'\\b([A-Za-z]+Exception)\\b', output)))[:12])
+    check(code != 0 and 'LAB_SUBMITTED' not in output and (explicit or unavailable),
+          'Expected a database failure on minority submission')
+    check(no_primary(lab, i), 'Minority regained primary during admission')
+    return 'WSREP' if explicit else 'DB_UNAVAILABLE'
 
 
 def refuse_etcd(lab, target, key):
@@ -105,5 +120,6 @@ def isolated_put(store, target, read=False):
         return 404
     if p.returncode == 28 and p.stdout == b'000':
         return 'timeout'
+    print('Minority PUT', p.returncode, p.stdout[:3])
     check(p.returncode == 0 and p.stdout in (b'500', b'503', b'504'), 'Expected a failed minority PUT')
     return p.stdout.decode()

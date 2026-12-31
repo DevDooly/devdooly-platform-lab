@@ -17,7 +17,7 @@ from service import deploy, submit
 from storage import Storage, diagnose, fanout, sql, sync
 from storage_spec import NS
 from probes import (isolated_put, no_marker, no_primary, refuse_broker, refuse_etcd,
-                    refuse_job, refuse_sql, view)
+                    local_submit, refuse_sql, view)
 from verify_partition import validate
 from wire import drops, links, partition
 
@@ -43,6 +43,7 @@ def split(store, probe, ids, known, target, blocks):
     second = SAMPLE + f'-job-unreachable{target}'
     before = inspect_nodes(lab, target)
     bootstrap(lab, target)
+    local_submit(lab, target, ids[-1])
     wait_for('leader alignment', lambda: align(probe, target))
     pre = evidence(store, probe, NODES, ids, target, target, target)
     align_etcd(lab, target, known)
@@ -62,10 +63,11 @@ def split(store, probe, ids, known, target, blocks):
             print('Isolated DB non-primary at', fenced_ms, 'ms')
             # An explicit rejection at the DB, then the same real submit ID on both sides.
             sql_error = refuse_sql(lab, target)
-            denied = pool.submit(refuse_job, lab, target, first)
+            denied = pool.submit(local_submit, lab, target, first, True)
             no_ack = pool.submit(refuse_etcd, lab, target, forbidden)
             put = pool.submit(isolated_put, store, target)
             broker_error = old_leader.result()
+            print('Isolated producer no ack', broker_error)
             kafka.disconnect(target)
             for i in alive:
                 kafka.connect(i)
