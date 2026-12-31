@@ -5,6 +5,7 @@
 다섯 단계의 검증을 완료했다. [공개 실험실](https://devdooly.github.io/devdooly-platform-lab/rebuild/)에는 각 시험에서 확인한 수치를 표시한다. 이 목록의 완료 범위는 합성 입력과 격리된 실험 환경이다.
 
 ## 새 구현에서 동작하는 범위
+- [x] [센서 2만 건씩 Kafka와 K3s에서 재검증](evidence/fleet/) · VM 전원 중단부터 복귀 후 쓰기까지 실행별 누락·중복 대조
 - [x] V1·V2 합성 입력, 교정본, Java 판정과 원본 회귀 대조
 - [x] Flyway 스키마, H2·MariaDB 저장, 조회 전용 API와 완료 시각 보존
 - [x] 로컬 파일 및 Garage S3 저장과 전체 재검증, Kafka 수동 커밋 및 재전달 처리

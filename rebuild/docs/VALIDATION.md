@@ -4,6 +4,12 @@
 
 [원본 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)과 별도 브랜치에서 새 구현을 검증했다. 원본의 과거 운영 성공 기록은 아래 결과에 포함하지 않았다.
 
+## 센서 20,000건을 한 작업으로 처리한 장애 실험
+
+[새 실측값과 검증 방법](evidence/fleet/) · [Kafka 리더와 워커](evidence/fleet/kafka/) · [K3s 브로커 노드](evidence/fleet/k3s-nodes/outage.json) · [K3s 전체 서비스](evidence/fleet/k3s-service/service.json)
+
+**두 가지 K3s 구성에서 총 여섯 차례 VM 전원을 차단했습니다.** [Kafka와 KRaft를 배치한 구성](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438514)과 [API·워커·MariaDB·Garage까지 함께 배치한 구성](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438515)에서 각각 VM 3대를 차례로 강제 종료했습니다. 각 실험에서 작업 12개, 판정 240,000건, 파일 36개를 확인했습니다. **누락 0건 · 중복 저장 0건 · 같은 이벤트의 중복 성공 0건 · 최종 Kafka 미처리 0건**이었습니다. 중단 중 작업 목록을 조회할 때 개별 접속 시도 12회가 실패했습니다. 세 API 주소를 번갈아 재시도한 결과 조회 461건이 모두 성공했습니다. 종료 직후를 포함해 성공 응답이 없던 최장 구간은 6.235초였습니다. 이하의 작은 입력으로 수행한 장애 실험은 이전 기록으로 보존했다.
+
 ## 센서 1만 대의 이벤트 2만 건
 
 2026-12-31 KST · Windows · OpenJDK 21.0.9 · Node 24.13.0 · 로컬 H2
