@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     env:
-      PYTHONPATH: tests/nodes:tests/service
+      PYTHONPATH: tests/service:tests/nodes
       SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
     defaults:
       run:
