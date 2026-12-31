@@ -10,7 +10,7 @@ const dist = resolve(import.meta.dirname, cloudflare ? '../dist-cloudflare' : '.
 const base = cloudflare ? 'http://127.0.0.1/' : 'http://127.0.0.1/devdooly-platform-lab/rebuild/';
 const browser = await chromium.launch({ executablePath: process.env.LAB_BROWSER || undefined });
 try {
-  const page = await browser.newPage({ serviceWorkers: 'block' });
+  const page = await browser.newPage({ serviceWorkers: 'block', timezoneId: 'America/New_York' });
   page.setDefaultTimeout(8000);
   const problems = [];
   page.on('pageerror', (e) => problems.push(e.message));
@@ -27,6 +27,14 @@ try {
   await page.goto(base + '#platform');
   await page.locator('.journal').first().waitFor();
   assert.ok((await page.locator('.status').innerText()).includes('저장된 기록'));
+  const { capturedAt } = JSON.parse(
+    await readFile(new URL('../scripts/recording.json', import.meta.url), 'utf8'),
+  );
+  assert.ok(
+    (await page.locator('footer span').innerText()).endsWith(
+      capturedAt.slice(0, 19).replace('T', ' ') + ' UTC',
+    ),
+  );
   const links = await page.locator('.journal a').evaluateAll((items) => items.map((a) => a.href));
   assert.equal(links.length, 7);
   for (const link of links) {

@@ -221,7 +221,7 @@ export default function App() {
         <span>
           DevDooly Platform Lab
           {capturedAt
-            ? ' · Java 실행 기록 저장 ' + stamp(capturedAt)
+            ? ' · Java 실행 기록 저장 ' + capturedAt.slice(0, 19).replace('T', ' ') + ' UTC'
             : snapshot && ' · 조회 ' + stamp(snapshot.observedAt)}
         </span>
         <a href="https://devdooly.github.io/TIL/" target="_blank" rel="noreferrer">

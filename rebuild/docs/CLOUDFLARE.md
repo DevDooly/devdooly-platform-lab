@@ -38,3 +38,7 @@ npx wrangler@4.177.0 deploy --config wrangler.jsonc
 ```
 
 파일은 한 개당 7 MiB, 요청은 전체 20 MiB까지 허용한다. 인증 정책이나 경로 규칙을 바꿀 때는 [결정 기록](adr/0007-cloudflare.md)을 확인한다.
+
+## 자동 게시 확인 기록
+
+[첫 main 배포](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52883512475)에서 커밋 `4e7f4a8`과 공개 파일 13개의 SHA-256을 대조했다. API 요청은 404, 인증이 없는 게시 요청은 401을 반환했고 배포 커밋은 유지됐다. 이후 서울과 뉴욕 브라우저에서 정적 HTML의 기록 시각이 달라지는 현상을 재현해 저장 시각을 UTC로 명시하고 시간대 회귀 검사를 추가했다.
