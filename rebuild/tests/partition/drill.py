@@ -79,6 +79,7 @@ def split(store, probe, ids, known, target, blocks):
             first_ms = elapsed(start)
             denial, etcd_failed, put_status = denied.result(), no_ack.result(), put.result()
             print('Minority probes', sql_error, denial, broker_error, put_status, 'first job ms', first_ms)
+        print('Checking K3s taint and majority writes')
         wait_for('unreachable taint', lambda: inspect_nodes(lab, owner, target))
         unknown_ms = elapsed(start)
         control = quorum(lab, alive, known)

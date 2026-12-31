@@ -1,6 +1,5 @@
 """Negative writes from the isolated side. A transport failure alone is not a SQL rejection."""
 import re
-import shlex
 import socket
 import subprocess as sp
 
@@ -15,10 +14,13 @@ def local(lab, i, role, *command):
     prefix = ['sudo', '-n', '/usr/local/bin/k3s', 'crictl']
     cid = lab.ssh(i, *prefix, 'ps', '--name', '^' + role + '$', '-q')
     check(re.fullmatch('[0-9a-f]{12,64}', cid), 'Expected one ' + role + ' container')
-    proc = sp.run([*lab.ssh_args(i), shlex.join([*prefix, 'exec', cid, *command])],
-                  stdout=sp.PIPE, stderr=sp.STDOUT, timeout=75)
-    check(proc.returncode != 255, 'Lost management session')
-    return proc.returncode, proc.stdout.decode(errors='replace')
+    # Keep stderr and the inner status in one stream. A CRI streaming exit
+    # status can reach the client before the final diagnostic on stderr.
+    wrapper = '"$@" 2>&1; rc=$?; printf "\\nLAB_PROBE_EXIT=%s\\n" "$rc"'
+    raw = lab.ssh(i, *prefix, 'exec', cid, '/bin/sh', '-c', wrapper, 'probe', *command, timeout=75)
+    output, sep, code = raw.rpartition('\nLAB_PROBE_EXIT=')
+    check(sep and code.isdigit(), 'Incomplete local command result')
+    return int(code), output.strip()
 
 
 def db(lab, i, query):
@@ -41,9 +43,12 @@ def no_primary(lab, i):
 def refuse_sql(lab, i):
     check(no_primary(lab, i), 'Minority SQL must be non-primary before writing')
     code, output = db(lab, i, f"INSERT INTO proof.objects VALUES ({100+i}, REPEAT('f',64))")
-    check(code != 0 and re.search(r'ERROR 1047\b', output) and 'wsrep' in output.lower(),
+    errors = re.findall(r'ERROR ([0-9]{4})', output)
+    print('Minority SQL exit', code, 'codes', errors, 'WSREP', 'wsrep' in output.lower())
+    check(code != 0, 'Isolated SQL write acknowledged')
+    check(errors == ['1047'] and 'wsrep' in output.lower(),
           'Isolated SQL write was not explicitly rejected by WSREP')
-    return 1047
+    return int(errors[0])
 
 
 def local_submit(lab, i, key, isolated=False):
@@ -63,7 +68,7 @@ def local_submit(lab, i, key, isolated=False):
         'could not open jdbc connection', 'hikaripool$poolinitializationexception'))
     print('Minority CLI exit', code, 'submitted', 'LAB_SUBMITTED' in output,
           'SQL categories', explicit, unavailable, 'started', 'starting lab' in text,
-          'error classes', sorted(set(re.findall(r'\\b([A-Za-z]+Exception)\\b', output)))[:12])
+          'error classes', sorted(set(re.findall(r'\b([A-Za-z]+Exception)\b', output)))[:12])
     check(code != 0 and 'LAB_SUBMITTED' not in output and (explicit or unavailable),
           'Expected a database failure on minority submission')
     check(no_primary(lab, i), 'Minority regained primary during admission')

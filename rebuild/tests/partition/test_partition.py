@@ -4,11 +4,22 @@ import json
 from pathlib import Path
 import unittest
 
+from unittest.mock import Mock
+
+from probes import local
 from verify_partition import validate
 from wire import DIRECTIONS, rules
 
 
 class PartitionTest(unittest.TestCase):
+    def test_status_must_come_from_inside_the_container(self):
+        lab = Mock()
+        lab.ssh.side_effect = ['a'*64, 'ERROR 1047 (08S01) WSREP unavailable\nLAB_PROBE_EXIT=1',
+                               'b'*64, 'incomplete']
+        self.assertEqual(local(lab, 1, 'sql', 'mariadb'), (1, 'ERROR 1047 (08S01) WSREP unavailable'))
+        with self.assertRaises(RuntimeError):
+            local(lab, 1, 'sql', 'mariadb')
+
     def test_rules(self):
         for target in (1, 2, 3):
             body = rules(target).decode()
