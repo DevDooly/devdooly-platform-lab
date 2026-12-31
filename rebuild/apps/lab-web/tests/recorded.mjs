@@ -1,3 +1,4 @@
+import partitionEvidence from '../../../docs/evidence/fleet/partition/partition.json' with { type: 'json' };
 import serviceEvidence from '../../../docs/evidence/fleet/k3s-service/service.json' with { type: 'json' };
 import nodeEvidence from '../../../docs/evidence/fleet/k3s-nodes/outage.json' with { type: 'json' };
 import { chromium } from 'playwright';
@@ -50,6 +51,67 @@ try {
   assert.equal(await last.last().locator('td').first().innerText(), '20000');
   await page.getByRole('link', { name: '플랫폼', exact: true }).click();
   console.log('Verified sensor 10,000 and event 20,000');
+  const split = page.locator('.partition-drill');
+  await split.waitFor();
+  assert.match(await split.innerText(), /스플릿 브레인[\s\S]*240,000건/);
+  const cases = split.getByRole('group', { name: '격리한 노드' }).getByRole('button');
+  const stepsNetwork = split.getByRole('group', { name: '네트워크 복구 단계' }).getByRole('button');
+  assert.equal(await cases.count(), 3);
+  assert.equal(await stepsNetwork.count(), 4);
+  assert.equal(await split.locator('a[href$="/fleet/partition/partition.json"]').count(), 1);
+  assert.equal(await split.locator('a[href$="/52908053961"]').count(), 1);
+  for (const [index, cycle] of partitionEvidence.cycles.entries()) {
+    await cases.nth(index).click();
+    assert.equal(await stepsNetwork.nth(1).getAttribute('aria-pressed'), 'true');
+    for (const [phase, key] of ['before', 'during', 'recovered', 'newWrite'].entries()) {
+      await stepsNetwork.nth(phase).click();
+      const proof = cycle[key];
+      const { kafka, worker } = proof;
+      await checkIntegrity(split, proof.records);
+      assert.equal(await split.locator('svg [data-cut="true"]').count(), phase === 1 ? 2 : 0);
+      assert.equal(
+        await split.locator('.partition-map strong').innerText(),
+        '활성 워커 VM ' + worker.owner + ' · 연결 ' + (phase === 1 ? 2 : 6) + ' / 6방향',
+      );
+      assert.deepEqual(await split.locator('dd').allInnerTexts(), [
+        worker.generation + '세대',
+        kafka.data.isr.length + ' / 3',
+        kafka.position.committed + ' / ' + kafka.position.end,
+        proof.verifiedObjects + '개',
+      ]);
+      if (phase === 1) {
+        assert.ok(
+          (await split.locator('.partition-map').innerText()).includes('VM ' + cycle.target + ' 격리'),
+        );
+        assert.ok((await split.locator('.partition-map').innerText()).includes('40,000건'));
+      }
+    }
+    assert.deepEqual(
+      await split.locator('.partition-times strong').allInnerTexts(),
+      [cycle.fencedMs, cycle.successorObservedMs, cycle.firstJobMs, cycle.reconciledMs].map(
+        (n) => (n / 1000).toFixed(3) + '초',
+      ),
+    );
+    await split.locator('summary').click();
+    const notes = await split.locator('details').innerText();
+    for (const value of [cycle.minority.brokerNoAck, '1047', (cycle.reconciledMs / 1000).toFixed(3) + '초']) {
+      assert.ok(notes.includes(value));
+    }
+    await split.locator('summary').click();
+  }
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 970 });
+    for (const step of await stepsNetwork.all()) {
+      await step.click();
+      assert.ok(
+        await split.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+    }
+  }
+  console.log('Verified all 12 states of the live-guest network split, worker terms and stored verdicts.');
   const service = page.locator('.service-drill');
   await service.waitFor();
   const guests = service.getByRole('group', { name: '서비스 장애 실험 선택' }).getByRole('button');

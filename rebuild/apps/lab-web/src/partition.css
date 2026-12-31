@@ -1,0 +1,82 @@
+.partition-drill .node-rounds {
+  display: flex;
+  gap: clamp(12px, 4vw, 32px);
+  border-bottom: 1px solid var(--line);
+  margin-top: 10px;
+}
+.partition-drill .node-steps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.partition-drill .node-steps::before {
+  left: 12.5%;
+  right: 12.5%;
+}
+.partition-map {
+  display: grid;
+  grid-template-columns: minmax(230px, 31%) 1fr;
+  align-items: center;
+  gap: clamp(12px, 3vw, 36px);
+  margin-block: 14px;
+}
+.partition-map svg {
+  width: 100%;
+  max-width: 320px;
+  justify-self: center;
+}
+.partition-map strong {
+  font-size: 16px;
+}
+.partition-map p b {
+  color: var(--green);
+}
+.partition-map p:first-of-type b {
+  color: #a3381e;
+}
+.partition-proof {
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+}
+.partition-proof summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--green);
+}
+@media (max-width: 740px) {
+  .partition-map {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .partition-drill .drill-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .partition-drill .node-rounds {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .partition-drill .node-rounds span {
+    display: none;
+  }
+  .partition-drill .node-steps button {
+    font-size: 12px;
+  }
+  .partition-drill .drill-facts div {
+    display: block;
+  }
+}
+.partition-times {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0;
+}
+.partition-times strong {
+  display: block;
+  font-size: 17px;
+}
+@media (max-width: 720px) {
+  .partition-times {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

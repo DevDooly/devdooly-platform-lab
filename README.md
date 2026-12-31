@@ -20,7 +20,7 @@
 
 각 실험의 성공 180,000건, 검증 실패 36,000건, 의도적 입력 중복 24,000건이 예상과 일치했습니다. [검증 방법과 원본](rebuild/docs/evidence/fleet/) · [장애 시점별로 보기](https://devdooly-platform-lab.devdooly.workers.dev/#platform)
 
-[K3s 네트워크 분할 실험](rebuild/tests/partition/)은 VM을 켜 둔 채 한 대와 두 대 사이의 통신만 차단합니다. 양쪽의 쓰기 응답과 복구 후 실제 저장 결과를 별도로 확인합니다.
+**[K3s 네트워크 분할 실험](https://devdooly-platform-lab.devdooly.workers.dev/#platform)** · 활성 워커가 있는 노드를 한 대씩 세 번 격리했습니다. 매번 격리된 DB가 쓰기를 거부했고, 연결된 두 노드 중 하나가 작업을 이어받았습니다. 세 VM 모두 재부팅 없이 합류했습니다. 한 호스트에 올린 세 KVM 게스트를 양방향으로 1대와 2대로 나눴습니다. 검사한 쓰기와 복구 기록에서 양쪽이 동시에 작업을 확정하는 스플릿 브레인은 관측되지 않았습니다. [판정 24만 건 검증](rebuild/docs/evidence/fleet/partition/)
 
 ## 실험별 결과와 재현 방법
 
@@ -28,6 +28,7 @@
 
 | 직접 확인할 질문 | 실제로 확인한 결과 | 재현과 근거 |
 | --- | --- | --- |
+| [노드 사이의 통신이 끊기면?](https://devdooly-platform-lab.devdooly.workers.dev/#platform) | 통신 차단 시간은 118.223초~145.193초, 연결 복원부터 세 노드의 데이터 대조 완료까지는 44.639초~58.073초였습니다. | [실측 원본](rebuild/docs/evidence/fleet/partition/partition.json) · [실험 방법](rebuild/tests/partition/) · [Actions 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52908053961) |
 | [워커와 저장소가 같이 멈추면?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | VM 종료부터 워커 인계 확인까지 7.37초~7.93초, 첫 작업 완료까지 67.94초~81.88초가 걸렸습니다. 부팅 요청부터 세 노드의 데이터 대조까지는 95.25초~105.81초가 걸렸습니다. | [배치와 재현](rebuild/tests/service/) · [실측](rebuild/docs/evidence/fleet/k3s-service/service.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438515) · [워크플로](.github/workflows/rebuild-service-nodes.yml) |
 | [K3s 노드 한 대가 꺼져도 Kafka가 동작할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | VM 세 대를 한 대씩 강제 종료했습니다. 매번 **남은 두 노드에서 새 작업 2개**를 처리했고 복귀한 브로커에서 기존 로그를 다시 읽고 새 작업을 썼습니다. | [배치와 절차](rebuild/tests/nodes/) · [실측](rebuild/docs/evidence/fleet/k3s-nodes/outage.json) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52891438514) |
 | [Kafka 리더가 멈춰도 작업을 처리할까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 작업 리더와 소비 위치 리더를 차례로 끄고 각각 10.002초, 10.001초 뒤에 새 입력 2만 건의 판정과 저장을 확인했습니다. 복귀 후 두 토픽 모두 ISR 3개를 회복했습니다. | [실험](rebuild/tests/integration/ha/) · [실측](rebuild/docs/evidence/fleet/kafka/failover.json) · [Actions](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-ha.yml) |
@@ -36,6 +37,20 @@
 | [새 Kafka에 소비 위치가 남을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) | 강제 종료 후 같은 워커가 복귀했습니다. 별도 정지 백업에서는 원본 볼륨을 삭제하고 **2/3 → 복원 직후 2/3 → 재처리 후 3/3**을 확인했습니다. 판정 1,024건과 처리 시각이 유지됐습니다. | [복원 절차](rebuild/tests/integration/KAFKA.md) · [실측](rebuild/docs/evidence/kafka-recovery.json) · [DB·객체만 복원](rebuild/tests/integration/RESTORE.md) |
 | [Spark와 Java의 판정이 같을까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#analysis) | 독립 SQL과 Java의 1,024행이 일치했습니다. Iceberg 병합·만료 후에도 공유 파일 2개가 남았고 Trino에서 전체 결과를 다시 읽었습니다. | [SQL](rebuild/tests/lakehouse/classify.sql) · [절차](rebuild/tests/lakehouse/README.md) · [실측](rebuild/docs/evidence/lakehouse.json) |
 | [구간이 겹치면 계산 시간도 달라질까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#guide) | 별도 Java 예제에서 고정 입력과 독립 기대값으로 두 알고리즘을 대조했습니다. JMH로 입력 분포와 크기를 바꾸며 12개 조합을 측정했습니다. | [실습](rebuild/benchmarks/README.md) · [Windows](rebuild/docs/evidence/intervals-windows.json) · [Linux](rebuild/docs/evidence/intervals-linux.json) |
+
+### [VM을 켜 둔 채 통신만 끊으면 양쪽에서 작업을 처리할까?](https://devdooly-platform-lab.devdooly.workers.dev/#platform)
+
+각 작업에 센서 입력 20,000건을 보냈습니다. 작업 12개에서 판정 240,000건과 파일 36개가 일치했습니다. **유실 0건 · 중복 저장 0건 · 같은 이벤트의 중복 성공 0건 · 최종 Kafka 미처리 0건**이었습니다.
+
+| 격리 VM | 워커 인계 | 통신 차단 | 첫 작업 완료 | 연결 복원 후 대조 | 누적 판정 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 1 → 2 | 118.436초 | 82.213초 | 46.135초 | 120,000건 |
+| 2 | 2 → 3 | 145.193초 | 31.975초 | 44.639초 | 180,000건 |
+| 3 | 3 → 1 | 118.223초 | 82.017초 | 58.073초 | 240,000건 |
+
+2번 VM을 격리한 동안 두 번째 작업은 같은 ID로 세 번 시도해 접수됐습니다. 복귀 후 완료된 작업을 다시 접수한 경우에도 Kafka 로그와 판정은 늘지 않았습니다. 첫 작업 완료는 통신 차단부터 측정했습니다. 연결 복원 후 대조 시간에는 Garage 테이블과 블록 복구 요청이 포함됩니다. [실측 원본](rebuild/docs/evidence/fleet/partition/partition.json) · [실험 방법](rebuild/tests/partition/) · [Actions 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52908053961)
+
+[![통신을 끊은 노드와 작업을 이어받은 두 노드의 처리 기록](rebuild/docs/partition.png)](https://devdooly-platform-lab.devdooly.workers.dev/#platform)
 
 ### [활성 워커가 있는 VM을 끄면 어떻게 될까?](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 
@@ -47,7 +62,7 @@
 | 2 | 2 → 3 | 114.49초 | 7.93초 | 78.53초 | 105.81초 | 154 / 0 | 4 |
 | 3 | 3 → 1 | 111.94초 | 7.37초 | 67.94초 | 95.25초 | 151 / 0 | 4 |
 
-중단 중 작업 목록을 조회할 때 개별 접속 시도 12회가 실패했습니다. 세 API 주소를 번갈아 재시도한 결과 조회 461건이 모두 성공했습니다. 종료 직후를 포함해 성공 응답이 없던 최장 구간은 6.235초였습니다. 한 호스트의 KVM 게스트 세 대에서 실험했습니다. Garage 복귀 시 테이블과 블록 복구를 실행했습니다. 물리 호스트 전체 장애나 네트워크 분리, 외부 로드밸런서의 가용성은 검증하지 않았습니다.
+중단 중 작업 목록을 조회할 때 개별 접속 시도 12회가 실패했습니다. 세 API 주소를 번갈아 재시도한 결과 조회 461건이 모두 성공했습니다. 종료 직후를 포함해 성공 응답이 없던 최장 구간은 6.235초였습니다. 한 호스트의 KVM 게스트 세 대에서 실험했습니다. Garage 복귀 시 테이블과 블록 복구를 실행했습니다. 이 표는 전원 차단 실험입니다. 네트워크 분할은 위 실험에서 별도로 확인했습니다. 물리 호스트 전체 장애와 외부 로드밸런서는 검증 범위 밖입니다.
 
 [![활성 워커와 API, DB, Garage 및 Kafka가 함께 중단된 노드의 작업 인계와 복구 기록](rebuild/docs/k3s-service.png)](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform)
 

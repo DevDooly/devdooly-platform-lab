@@ -4,6 +4,10 @@
 
 [원본 커밋](https://github.com/DevDooly/devdooly-platform-lab/tree/c7540354fca2bd65d4cdcb576e7fba9ddd483928)과 별도 브랜치에서 새 구현을 검증했다. 원본의 과거 운영 성공 기록은 아래 결과에 포함하지 않았다.
 
+## K3s 네트워크 1대 대 2대 분할
+
+한 호스트에 올린 세 KVM 게스트를 양방향으로 1대와 2대로 나눴습니다. 검사한 쓰기와 복구 기록에서 양쪽이 동시에 작업을 확정하는 스플릿 브레인은 관측되지 않았습니다. 각 작업에 센서 입력 20,000건을 보냈습니다. 작업 12개에서 판정 240,000건과 파일 36개가 일치했습니다. **유실 0건 · 중복 저장 0건 · 같은 이벤트의 중복 성공 0건 · 최종 Kafka 미처리 0건**이었습니다. 통신 차단 시간은 118.223초~145.193초, 연결 복원부터 세 노드의 데이터 대조 완료까지는 44.639초~58.073초였습니다. [공개 화면](https://devdooly-platform-lab.devdooly.workers.dev/#platform) · [검증 근거](evidence/fleet/partition/) · [실행 기록](https://github.com/DevDooly/devdooly-platform-lab/actions/runs/52908053961)
+
 ## 센서 20,000건을 한 작업으로 처리한 장애 실험
 
 [새 실측값과 검증 방법](evidence/fleet/) · [Kafka 리더와 워커](evidence/fleet/kafka/) · [K3s 브로커 노드](evidence/fleet/k3s-nodes/outage.json) · [K3s 전체 서비스](evidence/fleet/k3s-service/service.json)
