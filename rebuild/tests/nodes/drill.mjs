@@ -5,12 +5,13 @@ import { all, audit, elapsed, inputs, observe, pair } from '../integration/ha/ch
 
 // Two admissions during each incident and one confirmed write through the recovered node.
 // IDs follow the round number so the log digest stays comparable across leadership layouts.
+const fleet = inputs[0];
 const plan = [
   ...inputs,
   ...[1, 2, 3].flatMap((n) => [
-    inputs[1] + '-job-aftercut' + n,
-    inputs[2] + '-job-unreachable' + n,
-    inputs[0] + '-job-return' + n,
+    fleet + '-job-aftercut' + n,
+    fleet + '-job-unreachable' + n,
+    fleet + '-job-return' + n,
   ]),
 ];
 

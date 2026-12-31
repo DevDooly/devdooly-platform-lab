@@ -1,4 +1,5 @@
 """Check every available endpoint, local SQL replica, object and Kafka offset."""
+import gzip
 import hashlib
 import http.client
 import json
@@ -9,10 +10,16 @@ from app_spec import JAR
 from machine import NODES, check, ip, run, wait_for
 from manifests import PORTS
 from storage import fanout, ready, resources, sql
-from verify import expected_logs, proof, stage
+from verify import REBUILD, expected_logs, proof, stage
 
 FILES = {'raw.ndjson': 'sourceHash', 'result.json': 'resultHash', 'failures.json': 'failuresHash'}
-BASE = ['synthetic-v1-seed-42', 'synthetic-v1-seed-43', 'synthetic-v2-seed-42']
+SAMPLE = 'synthetic-v3-seed-42'
+BASE = [SAMPLE, SAMPLE + '-job-base2', SAMPLE + '-job-base3']
+SCRIPTS = REBUILD / 'apps/lab-web/scripts'
+REFERENCE = next(row for row in json.loads((SCRIPTS / 'recording.json').read_text(encoding='utf-8'))
+                 ['responses']['jobs/observation']['items'] if row['id'] == SAMPLE)
+EXPECTED = json.loads(gzip.decompress((SCRIPTS / 'fleet.json.gz').read_bytes()))['outcomes']
+check(len(EXPECTED) == 20000, 'Wrong fleet reference')
 
 
 def get(i, route, timeout=5):
@@ -75,6 +82,7 @@ class Probe:
         wait_for('broker registrations', lambda: self.call('ready')['brokers'] == list(NODES))
         self.call('init')
         self.topics = None
+        self.previous = {}
 
     def call(self, op, active=NODES):
         seeds = ','.join(f'127.0.0.1:{PORTS[i-1]}' for i in active)
@@ -109,7 +117,9 @@ def evidence(store, probe, active, ids, owner, generation, leader=None):
     def inspect(i):
         check(term(lab, i) == {'owner': owner, 'generation': generation}, 'Worker ownership changed')
         check(done(i, ids), 'Unfinished work')
-        jobs = {j['id']: j for j in get(i, 'jobs/observation')['items']}
+        entries = get(i, 'jobs/observation', 15)['items']
+        jobs = {j['id']: j for j in entries}
+        check(len(entries) == len(jobs), 'Repeated job in ledger')
         check(set(jobs) == set(ids), 'Unexpected jobs')
         rows = sql(lab, i, """SELECT id,source_hash,result_hash,failures_hash,COUNT(seq_no)
             FROM lab_rebuild.lab_run JOIN lab_rebuild.lab_event ON id=run_id
@@ -120,24 +130,37 @@ def evidence(store, probe, active, ids, owner, generation, leader=None):
             counts[key] = int(count)
             check([jobs[key][h] for h in FILES.values()] == [source, result, failed], 'SQL hashes')
         check(set(counts) == set(ids), 'Missing rows')
+        names = ('jobs', 'uniqueSequences', 'success', 'uniqueSuccessIds', 'failed', 'duplicateInputs')
+        # Check the entire table, including any rows not reflected in the job summaries.
+        observed = sql(lab, i, """SELECT COUNT(*), COUNT(DISTINCT run_id), COUNT(DISTINCT run_id,seq_no),
+            SUM(verdict='SUCCESS'), COUNT(DISTINCT run_id, IF(verdict='SUCCESS',event_id,NULL)),
+            SUM(verdict='FAILED'), SUM(verdict='DUPLICATE') FROM lab_rebuild.lab_event""")
+        total, *values = map(int, observed.split())
+        integrity = dict(zip(names, values, strict=True))
+        check(total == integrity['uniqueSequences'] == sum(counts.values()), 'Unexpected verdict rows')
         for key in ids:
-            detail = get(i, 'demo/runs/' + key, 15)
+            detail = get(i, 'demo/runs/' + key, 30)
             check(detail['id'] == key and detail['status'] == 'COMPLETED'
                   and detail['inputCount'] == len(detail['outcomes']) == counts[key], 'Verdict mismatch')
+            check(detail['outcomes'] == EXPECTED, 'Lost, reordered or changed fleet row')
             for file, field in FILES.items():
                 digest = hashlib.sha256(store.s3(i, key + '/' + file)).hexdigest()
-                check(digest == jobs[key][field], 'S3 digest mismatch')
-        return jobs, sum(counts.values())
+                check(digest == jobs[key][field] == REFERENCE[field], 'S3 digest mismatch')
+        return jobs, total, integrity
 
     results = fanout(inspect, active)
-    jobs, count = results[active[0]]
-    check(all(r == (jobs, count) for r in results.values()), 'Different job ledgers')
+    jobs, count, integrity = results[active[0]]
+    check(all(r == (jobs, count, integrity) for r in results.values()), 'Different job ledgers')
+    for key, previous in probe.previous.items():
+        check(jobs[key] == previous, 'Changed timestamps or hashes for completed job')
+    probe.previous = jobs
     records = [[n, key, jobs[key]['sourceHash']] for n, key in enumerate(ids)]
     view = wait_for('Kafka contents, ISR and offsets', lambda: probe.audit(active, records, leader))
     digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-    row = {'records': len(ids), 'events': count, 'verifiedObjects': 3 * len(ids), 'logSha256': digest,
+    row = {'records': len(ids), 'events': count, 'integrity': integrity,
+           'verifiedObjects': 3 * len(ids), 'logSha256': digest,
            'apis': list(active), 'worker': {'owner': owner, 'generation': generation},
            'storage': health, 'kafka': view}
-    proof(row, expected_logs()[len(ids)])
+    proof(row, expected_logs(fleet=True)[len(ids)])
     print('Verified', len(ids), 'jobs on', list(active), 'owner', owner, 'generation', generation)
     return row

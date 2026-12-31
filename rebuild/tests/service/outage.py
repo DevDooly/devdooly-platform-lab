@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import time
 
-from audit import BASE, evidence, term
+from audit import SAMPLE, evidence, term
 from cluster import (align_etcd, down, elapsed, inspect_nodes, interrupted, online, quorum, rejoin)
 from machine import NODES, check, wait_for
 from reader import Reader
@@ -42,13 +42,13 @@ def drill(store, probe, ids, known, submit, target, probes):
             handoff = pool.submit(takeover)
             # A request is allowed to arrive while etcd or the database is electing.
             # The CLI's submit operation is idempotent for the same run ID and input hash.
-            first = submit(lab, successor, ids, BASE[1] + f'-job-aftercut{target}')
+            first = submit(lab, successor, ids, SAMPLE + f'-job-aftercut{target}')
             first_ms = elapsed(started)
             promoted = handoff.result()
             loss, value = infra.result()
         down(lab, target)
         second = submit(lab, next(i for i in alive if i != successor), ids,
-                        BASE[2] + f'-job-unreachable{target}')
+                        SAMPLE + f'-job-unreachable{target}')
         # The synthetic input may deduplicate. A fresh large random block proves
         # that new bytes must actually arrive on the returning disk.
         probes.append(store.write(successor, target))
@@ -68,7 +68,7 @@ def drill(store, probe, ids, known, submit, target, probes):
     controls = store.read(NODES, probes)
     after = evidence(store, probe, NODES, ids, successor, target + 1)
     restored = elapsed(restart)
-    returned = submit(lab, target, ids, BASE[0] + f'-job-return{target}')
+    returned = submit(lab, target, ids, SAMPLE + f'-job-return{target}')
     final = evidence(store, probe, NODES, ids, successor, target + 1)
     quorum(lab, NODES, known)
     print('Guest', target, 'recovered and accepted new work. Client', client)

@@ -1,3 +1,4 @@
+import { expectedLog, inputs, verifyCounts } from './fleet.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -41,14 +42,20 @@ export function loadReports(folder) {
 
 export function verify(bundle, jar) {
   const { baseline, failover, durability } = bundle;
+  const fleet = baseline.schemaVersion === 2;
+  if (jar) check(fleet);
   for (const name of reports) {
     const item = bundle[name];
-    check(item.kind === 'kafka-ha-' + name && item.schemaVersion === 1);
+    check(item.kind === 'kafka-ha-' + name && item.schemaVersion === (fleet ? 2 : 1));
     check(/^[a-f0-9]{64}$/.test(item.jarSha256) && Number.isFinite(Date.parse(item.recordedAt)));
     if (jar) assert.equal(item.jarSha256, jar);
-    check(item.events === 1024 && item.records === 3 && item.verifiedObjects === 9);
+    check(item.events === (fleet ? 60000 : 1024) && item.records === 3 && item.verifiedObjects === 9);
     check(/^[a-f0-9]{64}$/.test(item.logSha256));
     assert.equal(item.logSha256, baseline.logSha256);
+    if (fleet) {
+      verifyCounts(item.integrity, 3);
+      assert.equal(item.logSha256, expectedLog(3));
+    }
     if (name !== 'baseline') check(item.sameTopicIds === true);
     if (name !== 'baseline' && name !== 'handoff') check(item.sameWorkerSession === true);
   }
@@ -69,7 +76,15 @@ export function verify(bundle, jar) {
     state(c.recovered, full, n);
     check(c.sameLogDirectory === true && c.sameRecordsAndTimestamps === true);
     const proof = c.whileDownProof;
-    check(proof.records === n && proof.verifiedObjects === n * 3 && proof.events === (n === 2 ? 24 : 1024));
+    check(
+      proof.records === n &&
+        proof.verifiedObjects === n * 3 &&
+        proof.events === (fleet ? n * 20000 : n === 2 ? 24 : 1024),
+    );
+    if (fleet) {
+      verifyCounts(proof.integrity, n);
+      assert.equal(proof.logSha256, expectedLog(n));
+    }
     if (n === 2) check(c.target === 1 && c.recovered.data.leader === c.target);
     else assert.equal(proof.logSha256, failover.logSha256);
     measured(c.electionObservedAfterMs, c.workCompletedAfterMs, c.fullIsrAfterMs);
@@ -132,6 +147,7 @@ export function verify(bundle, jar) {
   check(h.standbyReadyBeforeSubmit === true && h.sameStandbyThroughRecovery === true);
   check(h.originalGeneration === 2 && h.finalGeneration === 3 && h.sameWorkerSession === false);
   check(h.sameOutcomes === true && h.sameCompletionTimestamps === true && h.preservedObjects === 7);
+  if (fleet) assert.equal(h.retriedRunId, inputs[2]);
   assert.equal(h.beforeHash, h.logSha256);
   state(h.before, full, 2, 3);
   state(
@@ -153,7 +169,7 @@ if (import.meta.main) {
     assert.match(jar, /^[a-f0-9]{64}$/);
     const run = loadReports(folder);
     verify(run, jar);
-    assert.equal(run.baseline.logSha256, sample.baseline.logSha256);
+    assert.equal(run.baseline.logSha256, expectedLog(3));
   }
   console.log('Verified Kafka topology, independent log audit and recovery evidence.');
 }

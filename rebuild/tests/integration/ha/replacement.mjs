@@ -36,7 +36,7 @@ const report = await withLab(
     console.error('Read the interrupted history from the new leader, then committed new work through it.');
     return {
       kind: 'kafka-ha-replacement',
-      schemaVersion: 1,
+      schemaVersion: 2,
       jarSha256,
       target,
       originalStayedOffline: true,

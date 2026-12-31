@@ -160,7 +160,7 @@ def control_test(lab, nodes, first):
     lab.kill(target)
     proof, value = interrupted(lab, target, first, 'lab-quorum', started)
     recovery = rejoin(lab, target, nodes, first, 'lab-quorum', proof, value)
-    return {'kind': 'k3s-vm-quorum', 'schemaVersion': 1, 'servers': 3, 'voters': 3,
+    return {'kind': 'k3s-vm-quorum', 'schemaVersion': 2, 'servers': 3, 'voters': 3,
             'independentKernels': 3, 'k3s': VERSION, 'target': target, 'leaderBefore': target,
             'cut': 'KVM guest SIGKILL', **proof, **recovery}
 

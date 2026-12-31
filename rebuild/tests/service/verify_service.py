@@ -19,9 +19,9 @@ def snapshot(row, logs, active, count, owner, generation, leader=None):
 
 
 def validate(report):
-    check(report['kind'] == 'k3s-service-node-loss' and report['schemaVersion'] == 1, 'Schema')
+    check(report['kind'] == 'k3s-service-node-loss' and report['schemaVersion'] in (1, 2), 'Schema')
     check(re.fullmatch('[0-9a-f]{40}', report['commit']), 'Source')
-    logs = expected_logs()
+    logs = expected_logs(fleet=report['schemaVersion'] == 2)
     check([c['target'] for c in report['cycles']] == ALL, 'Expected all three power cuts')
     snapshot(report['baseline'], logs, ALL, 3, 1, 1)
     for c in report['cycles']:

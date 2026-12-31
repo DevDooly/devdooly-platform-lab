@@ -1,5 +1,7 @@
 # K3s 전체 서비스 장애 실험
 
+> **현재 재현 기준** · 보고서 버전 2는 [v3 센서 입력](../../tests/scenarios/README.md) 20,000건을 작업마다 사용한다. 최초 작업 3개와 VM별 3개씩 총 12개 작업을 처리한다. 마지막 대조 대상은 240,000행과 파일 36개다. 아래의 작은 입력 수치와 고정 보고서는 이전 실험을 설명한다. 현재 실행은 기존 결과 파일을 덮어쓰지 않는다.
+
 [워크플로 실행](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-service-nodes.yml) · [구성 결정](../../docs/adr/0006-service-ha.md)
 
 ## 1. 저장소부터 검증하기

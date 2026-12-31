@@ -111,7 +111,7 @@ const report = await withLab(
       pending.sourceHash,
     );
     assert.equal(objectNames().length, 7);
-    assert.equal(query(db, "SELECT COUNT(*) FROM lab_event WHERE run_id='synthetic-v2-seed-42'"), '0');
+    assert.equal(query(db, `SELECT COUNT(*) FROM lab_event WHERE run_id='${id}'`), '0');
     assert.deepEqual((await lab.api.get('/api/demo/runs')).items, controller.state.runs);
     lab.unchanged();
     ha.down(first);
@@ -140,7 +140,7 @@ const report = await withLab(
     console.error('The same job resumed at ISR 2. Both replicas rejoined. No extra Kafka message.');
     return {
       kind: 'kafka-ha-durability',
-      schemaVersion: 1,
+      schemaVersion: 2,
       jarSha256,
       controller: controller.evidence,
       firstLoss: publicState(two),

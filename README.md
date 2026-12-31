@@ -10,6 +10,10 @@
 
 [포트폴리오](https://devdooly.github.io/devdooly-platform-lab/) · [GitHub Pages 데모](https://devdooly.github.io/devdooly-platform-lab/rebuild/) · [재구현 로드맵](rebuild/docs/ROADMAP.md) · [원본 범위·다음 작업](docs/AUTONOMOUS_WORK.md) · [시작 안내](docs/START_HERE.md) · [진행 목록](docs/ROADMAP.md) · [다음 개발 계획](docs/NEXT_STEPS.md)
 
+## 2만 건 장애 실험
+
+작업 1개가 센서 입력 20,000건을 가리킵니다. [Kafka 장애](rebuild/tests/integration/ha/) · [K3s 브로커 노드 장애](rebuild/tests/nodes/) · [전체 서비스 노드 장애](rebuild/tests/service/)에서 실행 ID와 입력 순번별로 결과를 대조합니다. 같은 이벤트 ID를 다시 보낸 2,000건은 중복으로 판정돼야 합니다. 별도로 기록한 성공 행에서 같은 실행과 이벤트 ID가 두 번 나오면 검사가 실패합니다.
+
 ## 실험별 결과와 재현 방법
 
 [Cloudflare 자동 배포](rebuild/docs/CLOUDFLARE.md) · [현재 배포 커밋](https://devdooly-platform-lab.devdooly.workers.dev/release.json) · [로컬 실행](rebuild/) · [실습 순서](rebuild/docs/START_HERE.md) · [설계 결정](rebuild/docs/adr/0001-rebuild.md) · [검증 결과](rebuild/docs/VALIDATION.md) · [관련 기술 기록](https://devdooly.github.io/TIL/)

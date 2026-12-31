@@ -1,5 +1,7 @@
 # Kafka 복제와 장애 대응
 
+> **현재 재현 기준** · 보고서 버전 2는 [v3 센서 입력](../../../tests/scenarios/README.md) 20,000건을 작업마다 사용한다. 독립 실험마다 작업 3개를 처리해 60,000행을 확인한다. 워커 인계 후 완료한 작업 ID를 한 번 더 제출해 기록과 커밋 위치가 그대로인지 검사한다. 아래의 작은 입력 수치와 고정 보고서는 이전 실험을 설명한다. 현재 실행은 기존 결과 파일을 덮어쓰지 않는다.
+
 [실측 화면](https://devdooly.github.io/devdooly-platform-lab/rebuild/#platform) · [구성 근거](../../../docs/adr/0004-kafka-ha.md) · [Linux 재실행](https://github.com/DevDooly/devdooly-platform-lab/actions/workflows/rebuild-kafka-ha.yml)
 
 ## 먼저 정상 상태 확인하기

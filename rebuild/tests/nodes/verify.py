@@ -15,13 +15,16 @@ TOPICS = ('data', 'offsets')
 REBUILD = Path(__file__).resolve().parents[2]
 
 
-def expected_logs():
-    # Derive log prefixes independently from the three original, recorded input hashes.
+def expected_logs(fleet=False):
+    # v1 reports keep their original workload. v2 uses a fresh v3 run ID for every job.
     record = json.loads((REBUILD / 'apps/lab-web/scripts/recording.json').read_text(encoding='utf-8'))
     jobs = record['responses']['jobs/observation']['items']
     sources = {row['id']: row['sourceHash'] for row in jobs}
     a, b, c = 'synthetic-v1-seed-42', 'synthetic-v1-seed-43', 'synthetic-v2-seed-42'
-    plan = [a, b, c]
+    sample = 'synthetic-v3-seed-42'
+    if fleet:
+        a = b = c = sample
+    plan = [sample, sample + '-job-base2', sample + '-job-base3'] if fleet else [a, b, c]
     for n in range(1, 4):
         plan.extend([f'{b}-job-aftercut{n}', f'{c}-job-unreachable{n}', f'{a}-job-return{n}'])
     rows = []
@@ -30,10 +33,15 @@ def expected_logs():
     for offset, key in enumerate(plan):
         base = key.split('-job-')[0]
         rows.append([offset, key, sources[base]])
-        total += 1000 if base == c else 12
+        total += 20000 if fleet else (1000 if base == c else 12)
         digest = hashlib.sha256(json.dumps(rows, separators=(',', ':')).encode()).hexdigest()
         proofs[len(rows)] = {'events': total, 'records': len(rows), 'verifiedObjects': 3 * len(rows),
                              'logSha256': digest}
+        if fleet:
+            n = len(rows)
+            proofs[n]['integrity'] = {'jobs': n, 'uniqueSequences': 20000 * n,
+                                      'success': 15000 * n, 'uniqueSuccessIds': 15000 * n,
+                                      'failed': 3000 * n, 'duplicateInputs': 2000 * n}
     return proofs
 
 
@@ -116,8 +124,10 @@ def cycle(row, count, logs):
 
 def validate(reports):
     q, p, o = (reports[key] for key in ('quorum', 'placement', 'outage'))
+    version = o['schemaVersion']
+    check(version in (1, 2), 'Unknown version')
     for record, kind in [(q, 'k3s-vm-quorum'), (p, 'k3s-kafka-placement'), (o, 'k3s-kafka-node-loss')]:
-        check(record['kind'] == kind and record['schemaVersion'] == 1, 'Unknown report')
+        check(record['kind'] == kind and record['schemaVersion'] == version, 'Unknown report')
         check(record['commit'] == o['commit'] and record['recordedAt'] == o['recordedAt'], 'Mixed runs')
     check(re.fullmatch('[0-9a-f]{40}', o['commit']), 'Missing source revision')
     check(datetime.fromisoformat(o['recordedAt']).tzinfo, 'Missing timezone')
@@ -129,7 +139,7 @@ def validate(reports):
     check(re.fullmatch('sha256:[0-9a-f]{64}', layout['imageConfig']), 'Image config')
     check(p['jarSha256'] == o['jarSha256'] and re.fullmatch('[0-9a-f]{64}', o['jarSha256']), 'JAR mismatch')
     stage(p['stage'], ALL, 3)
-    logs = expected_logs()
+    logs = expected_logs(fleet=version == 2)
     proof(p, logs[3])
     required(o, 'sameWorkerSession', 'sameTopicIds')
     check(sorted(c['target'] for c in o['cycles']) == ALL, 'Each guest must be stopped once')
