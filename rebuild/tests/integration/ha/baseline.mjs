@@ -8,7 +8,7 @@ const report = await withLab(
     for (let n = 1; n <= inputs.length; n++) await lab.send(n);
     const { stage, proof } = await audit(lab, db, inspect, all, 3);
     console.error('Broker and offset replicas fully synchronized. All three records verified.');
-    return { kind: 'kafka-ha-baseline', schemaVersion: 1, jarSha256, stage, ...proof };
+    return { kind: 'kafka-ha-baseline', schemaVersion: 2, jarSha256, stage, ...proof };
   },
   { multiBroker: true },
 );

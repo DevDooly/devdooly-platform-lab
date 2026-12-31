@@ -66,7 +66,7 @@ def exercise(lab, kafka, nodes, initial):
                 '(id int PRIMARY KEY, digest varchar(64) NOT NULL) ENGINE=InnoDB')
     probes = []
     cycles = [drill(store, probe, ids, initial['ids'], submit, target, probes) for target in NODES]
-    return {'kind': 'k3s-service-node-loss', 'cycles': cycles, 'schemaVersion': 1, 'k3s': VERSION,
+    return {'kind': 'k3s-service-node-loss', 'cycles': cycles, 'schemaVersion': 2, 'k3s': VERSION,
             'storageImages': storage_images, 'kafkaLayout': layout, 'app': image,
             'baseline': baseline}
 

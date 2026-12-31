@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { expected, launch, objectNames, query, records, startApi, until } from '../fixture.mjs';
+import { launch, objectNames, query, records, startApi, until } from '../fixture.mjs';
 import { ready, submit } from '../worker-steps.mjs';
 import { verifyTopology } from './nodes.mjs';
 
-export const inputs = Object.keys(expected);
+import { inputs, verifyJob, verifyCounts } from './fleet.mjs';
+export { inputs };
 export const elapsed = (start) => Math.round(performance.now() - start);
 export const all = [1, 2, 3];
 
@@ -79,11 +80,20 @@ export async function audit(lab, db, inspect, available, count, previous, plan =
       .flatMap((id) => ['raw.ndjson', 'result.json', 'failures.json'].map((name) => id + '/' + name))
       .sort(),
   );
-  const events = Number(query(db, 'SELECT COUNT(*) FROM lab_event'));
-  assert.equal(
-    events,
-    plan.slice(0, count).reduce((n, id) => n + expected[id.split('-job-')[0]][0], 0),
-  );
+  for (const job of state.jobs) verifyJob(job, state.outcomes[job.id]);
+  // Uniqueness is per run. The intentionally reused input IDs must not inflate accepted writes.
+  const [events, jobs, uniqueSequences, success, uniqueSuccessIds, failed, duplicateInputs] = query(
+    db,
+    `
+    SELECT COUNT(*), COUNT(DISTINCT run_id), COUNT(DISTINCT run_id,seq_no),
+           SUM(verdict='SUCCESS'), COUNT(DISTINCT run_id, IF(verdict='SUCCESS',event_id,NULL)),
+           SUM(verdict='FAILED'),SUM(verdict='DUPLICATE') FROM lab_event`,
+  )
+    .split(/\s+/)
+    .map(Number);
+  const integrity = { jobs, uniqueSequences, success, uniqueSuccessIds, failed, duplicateInputs };
+  verifyCounts(integrity, count);
+  assert.equal(events, uniqueSequences);
   if (previous) {
     for (const kind of ['jobs', 'runs']) {
       for (const row of previous[kind]) {
@@ -102,6 +112,7 @@ export async function audit(lab, db, inspect, available, count, previous, plan =
     stage: publicState(view),
     proof: {
       events,
+      integrity,
       verifiedObjects: count * 3,
       records: expectedLog.length,
       logSha256: createHash('sha256').update(JSON.stringify(view.records)).digest('hex'),

@@ -222,13 +222,12 @@ def node_test(lab, incident, known):
         result = workload.work(incident, known)
         jar = hashlib.sha256(Path('apps/api/target/lab.jar').read_bytes()).hexdigest()
         check(all(part['jarSha256'] == jar for part in result.values()), 'Unexpected application JAR')
-        expected = json.loads(Path('docs/evidence/kafka-ha-baseline.json').read_text())
-        for field in ['events', 'records', 'verifiedObjects', 'logSha256']:
-            check(result['baseline'][field] == expected[field], 'Result changed: ' + field)
+        from verify import expected_logs, proof
+        proof(result['baseline'], expected_logs(fleet=True)[3])
         return {
-            'placement': {'kind': 'k3s-kafka-placement', 'schemaVersion': 1,
+            'placement': {'kind': 'k3s-kafka-placement', 'schemaVersion': 2,
                           'layout': layout, **result['baseline']},
-            'outage': {'kind': 'k3s-kafka-node-loss', 'schemaVersion': 1,
+            'outage': {'kind': 'k3s-kafka-node-loss', 'schemaVersion': 2,
                        'k3s': VERSION, **result['outage']}
         }
     finally:

@@ -155,3 +155,32 @@ for (const survivor of [1, 2, 3]) {
     assert.throws(() => verify(data), assert.AssertionError);
   });
 }
+
+test('reject missing, duplicate or reordered verdicts even at the same row count', async () => {
+  const { verifyJob, verifyCounts, sample } = await import('./fleet.mjs');
+  const { readFileSync } = await import('node:fs');
+  const { gunzipSync } = await import('node:zlib');
+  const dir = new URL('../../../apps/lab-web/scripts/', import.meta.url);
+  const rows = JSON.parse(gunzipSync(readFileSync(new URL('fleet.json.gz', dir)))).outcomes;
+  const job = JSON.parse(readFileSync(new URL('recording.json', dir))).responses[
+    'jobs/observation'
+  ].items.find((row) => row.id === sample);
+  verifyJob(job, rows);
+  assert.throws(() => verifyJob(job, rows.slice(0, -1)));
+  assert.throws(() => verifyJob({ ...job, sourceHash: '0'.repeat(64) }, rows));
+  const first = rows[0];
+  rows[0] = rows[1];
+  assert.throws(() => verifyJob(job, rows));
+  rows[1] = first;
+  assert.throws(() => verifyJob(job, rows));
+  const counts = {
+    jobs: 1,
+    uniqueSequences: 20000,
+    success: 15000,
+    uniqueSuccessIds: 15000,
+    failed: 3000,
+    duplicateInputs: 2000,
+  };
+  verifyCounts(counts, 1);
+  for (const field in counts) assert.throws(() => verifyCounts({ ...counts, [field]: counts[field] - 1 }, 1));
+});

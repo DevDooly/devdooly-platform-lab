@@ -38,7 +38,7 @@ const report = await withLab(
     const saved = await dbState(api);
     const job = saved.jobs.find((item) => item.id === last);
     assert.ok(job.completedAt && !job.exportedAt);
-    assert.equal(saved.outcomes[last].length, 1000);
+    assert.equal(saved.outcomes[last].length, 20_000);
     const files = new Map(objectNames().map((name) => [name, readObject(name)]));
     assert.ok(files.size === 7 && files.has(last + '/raw.ndjson'));
     assert.equal(slots(), '1');
@@ -79,6 +79,9 @@ const report = await withLab(
     const workCompletedAfterMs = elapsed(outage);
     ha.down(target);
     const lab = { api, unchanged };
+    // Retry the exact same ID after promotion. No new dispatch, row or file is permitted.
+    await submit(last);
+    await ready(api, standby, 3, 3);
     const live = await audit(lab, db, inspect, others, 3);
     assert.equal(live.proof.logSha256, beforeHash);
     assert.deepEqual(live.state.runs, saved.runs);
@@ -99,7 +102,7 @@ const report = await withLab(
     assert.deepEqual(final.proof, live.proof);
     return {
       kind: 'kafka-ha-handoff',
-      schemaVersion: 1,
+      schemaVersion: 2,
       jarSha256,
       barrier,
       target,
@@ -115,6 +118,7 @@ const report = await withLab(
       whileDown: live.stage,
       sameCompletionTimestamps: true,
       sameOutcomes: true,
+      retriedRunId: last,
       preservedObjects: files.size,
       fullIsrAfterMs,
       recovered: final.stage,

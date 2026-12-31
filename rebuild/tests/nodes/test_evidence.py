@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 
-from verify import REBUILD, load, summary, validate
+from verify import REBUILD, expected_logs, load, proof, summary, validate
 
 
 class Evidence(unittest.TestCase):
@@ -91,3 +91,15 @@ class Evidence(unittest.TestCase):
                     obj[last] = value
                     with self.assertRaises(RuntimeError):
                         validate(copy)
+
+    def test_fleet_prefix_and_integrity(self):
+        logs = expected_logs(fleet=True)
+        self.assertEqual(len(set(p['logSha256'] for p in logs.values())), 12)
+        for n, expected in logs.items():
+            self.assertEqual(expected['events'], 20000 * n)
+            self.assertEqual(expected['integrity']['duplicateInputs'], 2000 * n)
+            for field in expected['integrity']:
+                copy = deepcopy(expected)
+                copy['integrity'][field] -= 1
+                with self.assertRaises(RuntimeError):
+                    proof(copy, expected)

@@ -74,7 +74,7 @@ const report = await withLab(
     }
     return {
       kind: 'kafka-ha-failover',
-      schemaVersion: 1,
+      schemaVersion: 2,
       jarSha256,
       cases,
       sameWorkerSession: true,
