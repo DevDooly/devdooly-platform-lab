@@ -4,23 +4,30 @@ import json
 from pathlib import Path
 import unittest
 
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
-from probes import local
+from observers import observer, receipt, signal
 from verify_partition import validate
 from wire import DIRECTIONS, rules
 
 
 class PartitionTest(unittest.TestCase):
-    def test_status_must_come_from_inside_the_container(self):
+    def test_local_receipt_requires_a_recognized_refusal(self):
         lab = Mock()
-        lab.ssh.side_effect = ['a'*64, '', 'ERROR 1047 (08S01) WSREP unavailable\nLAB_PROBE_EXIT=1',
-                               'b'*64, '', 'incomplete']
-        self.assertEqual(local(lab, 1, 'sql', 'mariadb'), (1, 'ERROR 1047 (08S01) WSREP unavailable'))
-        with patch('probes.wait_for', side_effect=lambda name, fn, *_: fn()):
+        for status in ('ACCEPTED', 'AMBIGUOUS', 'UNKNOWN', 'NO_VIEW', 'anything'):
+            lab.ssh.return_value = status
             with self.assertRaises(RuntimeError):
-                local(lab, 1, 'sql', 'mariadb')
-        self.assertEqual(sum('/bin/sh' in c.args for c in lab.ssh.call_args_list), 2)
+                receipt(lab, 1, 'submit', ['WSREP', 'DB_UNAVAILABLE'])
+        with self.assertRaises(RuntimeError):
+            signal(lab, 1, 'other')
+        for i in (1, 2, 3):
+            spec = observer(i)['spec']
+            self.assertEqual(spec['restartPolicy'], 'Never')
+            self.assertEqual(spec['nodeSelector']['kubernetes.io/hostname'], f'lab-{i}')
+            self.assertFalse(spec['automountServiceAccountToken'])
+            for container in spec['containers']:
+                self.assertEqual(container['env'][0]['value'], str(i))
+                self.assertFalse(container['securityContext']['allowPrivilegeEscalation'])
 
     def test_rules(self):
         for target in (1, 2, 3):

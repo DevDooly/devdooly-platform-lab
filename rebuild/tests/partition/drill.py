@@ -16,8 +16,8 @@ from outage import align
 from service import deploy, submit
 from storage import Storage, diagnose, fanout, sql, sync
 from storage_spec import NS
-from probes import (isolated_put, no_marker, no_primary, refuse_broker, refuse_etcd,
-                    local_submit, refuse_sql, view)
+from probes import isolated_put, no_marker, refuse_broker, refuse_etcd
+from observers import check_guards, install, receipt, signal
 from verify_partition import validate
 from wire import drops, links, partition
 
@@ -25,12 +25,6 @@ from wire import drops, links, partition
 def check_owner(lab, alive, owner, generation):
     expected = {'owner': owner, 'generation': generation}
     return all(term(lab, i) == expected for i in alive)
-
-
-def bootstrap(lab, target):
-    check(view(lab, target) == ('primary', 'ON'), 'Expected local primary before split')
-    check(len(set(fanout(lab.boot_id).values())) == 3,
-          'Guests must have independent boots')
 
 
 def split(store, probe, ids, known, target, blocks):
@@ -42,8 +36,9 @@ def split(store, probe, ids, known, target, blocks):
     first = SAMPLE + f'-job-aftercut{target}'
     second = SAMPLE + f'-job-unreachable{target}'
     before = inspect_nodes(lab, target)
-    bootstrap(lab, target)
-    local_submit(lab, target, ids[-1])
+    signal(lab, target, 'control')
+    receipt(lab, target, 'control', ['ACCEPTED'])
+    check_guards(lab, NODES)
     wait_for('leader alignment', lambda: align(probe, target))
     pre = evidence(store, probe, NODES, ids, target, target, target)
     align_etcd(lab, target, known)
@@ -58,12 +53,15 @@ def split(store, probe, ids, known, target, blocks):
         with ThreadPoolExecutor(max_workers=4) as pool:
             old_leader = pool.submit(refuse_broker, probe, target)
             cut = links(lab, target)
-            wait_for('minority loses primary status', lambda: no_primary(lab, target), 100, 1)
+            signal(lab, target, 'cut')
+            receipt(lab, target, 'fenced', ['OK'])
             fenced_ms = elapsed(start)
             print('Isolated DB non-primary at', fenced_ms, 'ms')
             # An explicit rejection at the DB, then the same real submit ID on both sides.
-            sql_error = refuse_sql(lab, target)
-            denied = pool.submit(local_submit, lab, target, first, True)
+            signal(lab, target, 'early')
+            sql_error = int(receipt(lab, target, 'early', ['1047']))
+            signal(lab, target, 'submit')
+            denied = pool.submit(receipt, lab, target, 'submit', ['DB_UNAVAILABLE', 'WSREP'])
             no_ack = pool.submit(refuse_etcd, lab, target, forbidden)
             put = pool.submit(isolated_put, store, target)
             broker_error = old_leader.result()
@@ -93,7 +91,9 @@ def split(store, probe, ids, known, target, blocks):
         store.read(alive, blocks)
         during = evidence(store, probe, alive, ids, owner, target + 1)
         # Repeat the minority checks *after* majority work, while the rules are still active.
-        second_error = refuse_sql(lab, target)
+        signal(lab, target, 'late')
+        second_error = int(receipt(lab, target, 'late', ['1047']))
+        check_guards(lab, alive)
         check(not status(lab, target).get('leader'), 'Isolated etcd obtained a leader')
         check(links(lab, target) == cut, 'Network changed mid-test')
         dropped = drops()
@@ -122,6 +122,7 @@ def split(store, probe, ids, known, target, blocks):
     last = evidence(store, probe, NODES, ids, owner, target + 1)
     check(inspect_nodes(lab, 1) == before, 'Changed node UID or boot')
     store.read(NODES, blocks)
+    check_guards(lab, NODES)
     absent = fanout(lambda i: isolated_put(store, i, read=True))
     print('Rejoined without reboot. All ledgers and bytes match after retry and fresh work.')
     return {
@@ -147,6 +148,7 @@ def exercise(lab, kafka):
     run('javac', '-cp', probe.cp, '-d', lab.root / 'audit', 'tests/partition/MinorityWriter.java')
     app = build(lab)
     deploy(store, kafka)
+    install(lab)
     ids, blocks = [], []
     for i, key in zip(NODES, BASE, strict=True):
         submit(lab, i, ids, key)
