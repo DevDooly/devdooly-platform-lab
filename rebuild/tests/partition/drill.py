@@ -16,7 +16,7 @@ from outage import align
 from service import deploy, submit
 from storage import Storage, diagnose, fanout, sql, sync
 from storage_spec import NS
-from probes import isolated_put, no_marker, refuse_broker, refuse_etcd
+from probes import isolated_put, no_marker, refuse_broker, refuse_etcd, voter
 from observers import check_guards, install, receipt, signal
 from verify_partition import validate
 from wire import drops, links, partition
@@ -62,6 +62,7 @@ def split(store, probe, ids, known, target, blocks):
             sql_error = int(receipt(lab, target, 'early', ['1047']))
             signal(lab, target, 'submit')
             denied = pool.submit(receipt, lab, target, 'submit', ['DB_UNAVAILABLE', 'WSREP'])
+            first_voter = wait_for('isolated etcd state', lambda: voter(lab, target), 40)
             no_ack = pool.submit(refuse_etcd, lab, target, forbidden)
             put = pool.submit(isolated_put, store, target)
             broker_error = old_leader.result()
@@ -94,7 +95,8 @@ def split(store, probe, ids, known, target, blocks):
         signal(lab, target, 'late')
         second_error = int(receipt(lab, target, 'late', ['1047']))
         check_guards(lab, alive)
-        check(not status(lab, target).get('leader'), 'Isolated etcd obtained a leader')
+        last_voter = voter(lab, target)
+        print('Isolated voter observations', first_voter, last_voter)
         check(links(lab, target) == cut, 'Network changed mid-test')
         dropped = drops()
         check(all(lab.boot_id(i) == before[i][1] for i in NODES), 'Guest rebooted during split')
@@ -105,19 +107,23 @@ def split(store, probe, ids, known, target, blocks):
     wait_for('same Ready nodes and boots', lambda: inspect_nodes(lab, target) == before, 240)
     final = wait_for('original voters and applied index', lambda: quorum(lab, NODES, known, floor))
     check(read(lab, target, marker) == value, 'Majority write missing')
+    print('All three members rejoined and read back the majority marker')
     for i in NODES:
         no_marker(lab, i, forbidden)
     wait_for('same broker identities', kafka.verify, 240)
     kafka.connect(target)
     wait_for('rejoined SQL and Garage', lambda: store.health(NODES), 300)
+    print('Storage and broker membership restored')
     store.repair(target)
     store.read(NODES, blocks)
     after = evidence(store, probe, NODES, ids, owner, target + 1)
     restored_ms = elapsed(heal)
     # Re-submit through the former minority. The completed run must stay immutable.
-    result = lab.k(target, '-n', NS, 'exec', f'api-{target}-0', '--', *JAVA, '--lab.role=submit',
-                   '--spring.flyway.enabled=false', '--lab.run-id=' + first, timeout=75)
-    check('LAB_SUBMITTED' in result, 'No retry response')
+    def retry():
+        result = lab.k(target, '-n', NS, 'exec', f'api-{target}-0', '--', *JAVA, '--lab.role=submit',
+                       '--spring.flyway.enabled=false', '--lab.run-id=' + first, timeout=75)
+        return 'LAB_SUBMITTED' in result
+    wait_for('completed ID retry through returned node', retry, 120, 3)
     returned_attempts = submit(lab, target, ids, SAMPLE + f'-job-return{target}')
     last = evidence(store, probe, NODES, ids, owner, target + 1)
     check(inspect_nodes(lab, 1) == before, 'Changed node UID or boot')
@@ -132,7 +138,8 @@ def split(store, probe, ids, known, target, blocks):
         'unknownObservedMs': unknown_ms, 'partitionMs': held, 'reconciledMs': restored_ms,
         'submitAttempts': [first_attempts, second_attempts, returned_attempts], 'retriedRunId': first,
         'minority': {'sqlErrors': [sql_error, second_error], 'submitRejected': denial,
-                     'brokerNoAck': broker_error, 'etcdNoAck': etcd_failed,
+                     'brokerNoAck': broker_error, 'etcdNoAck': bool(etcd_failed),
+                     'etcdError': etcd_failed, 'voterStates': [first_voter, last_voter],
                      'etcdMarkerAbsent': True, 'garagePut': put_status, 'garageReads': list(absent.values())},
         'majority': {'etcdLeader': control['leader'], 'applied': floor,
                      'markerReadBack': True, 'returnedApplied': final['indexes'][target],

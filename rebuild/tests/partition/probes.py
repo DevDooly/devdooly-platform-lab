@@ -1,5 +1,6 @@
 """Negative writes from the isolated side. A transport failure alone is not a SQL rejection."""
 import re
+import shlex
 import socket
 import subprocess as sp
 
@@ -8,14 +9,33 @@ from machine import NODES, check, ip, run
 from manifests import PORTS
 
 
-def refuse_etcd(lab, target, key):
-    check(not status(lab, target).get('leader'), 'Isolated etcd voter still has a leader')
+def voter(lab, target):
+    # K3s can stop serving local etcd during a partition. This is observable
+    # separately from an endpoint that is up but reports no elected leader.
     try:
-        etcd(lab, target, 'put', key, 'forbidden')
+        member = status(lab, target)
     except RuntimeError:
-        check(not status(lab, target).get('leader'), 'Lost contact with local etcd')
-        return True
-    raise RuntimeError('Minority etcd write acknowledged')
+        lab.boot_id(target)
+        return 'unavailable'
+    check(not member.get('leader'), 'Isolated voter still sees a leader')
+    return 'no-leader'
+
+
+def refuse_etcd(lab, target, key):
+    certs = '/var/lib/rancher/k3s/server/tls/etcd/'
+    args = ['sudo', '-n', '/usr/local/bin/etcdctl', '--endpoints=https://127.0.0.1:2379',
+            '--cacert=' + certs + 'server-ca.crt', '--cert=' + certs + 'client.crt',
+            '--key=' + certs + 'client.key', '--command-timeout=8s', 'put', key, 'forbidden']
+    proc = sp.run([*lab.ssh_args(target), shlex.join(args)], timeout=30,
+                  stdout=sp.PIPE, stderr=sp.PIPE)
+    check(proc.returncode not in (0, 255), 'Unexpected etcd ack or broken management session')
+    failure = proc.stderr.decode(errors='replace').lower()
+    reason = next((cause for cause in ('no leader', 'connection refused', 'deadline exceeded',
+                   'request timed out', 'unavailable', 'connection reset', 'transport is closing',
+                   'context canceled', 'eof', 'timed out') if cause in failure), None)
+    check(reason, 'Unexpected etcd client failure')
+    print('Minority etcd PUT', reason)
+    return reason
 
 
 def no_marker(lab, i, key):

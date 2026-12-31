@@ -40,6 +40,8 @@ def validate(report):
               c['unknownObservedMs'] < c['partitionMs'], 'Observation outside the split')
         m = c['minority']
         required(m, 'etcdNoAck', 'etcdMarkerAbsent')
+        check(len(m['voterStates']) == 2 and all(v in ('no-leader', 'unavailable')
+              for v in m['voterStates']) and m['etcdError'], 'Missing voter observations')
         check(m['sqlErrors'] == [1047, 1047] and m['submitRejected'] in ('WSREP', 'DB_UNAVAILABLE'), 'Missing SQL fence')
         check(m['brokerNoAck'] in ('TimeoutException', 'NotEnoughReplicasException',
               'NotEnoughReplicasAfterAppendException', 'NotLeaderOrFollowerException',
