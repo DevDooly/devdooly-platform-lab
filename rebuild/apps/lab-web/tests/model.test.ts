@@ -39,7 +39,7 @@ test('판정 합계와 성공 차트, 실패 사유를 모두 검증한다', () 
     { outcomes: [] },
     { series: [{ ...point, value: 42 }] },
     { startedAt: 'invalid' },
-    { inputCount: 1001 },
+    { inputCount: 20_001 },
   ]) {
     assert.throws(() => validateRun({ ...fixture, ...bad }));
   }

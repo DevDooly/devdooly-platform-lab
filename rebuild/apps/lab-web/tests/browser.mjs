@@ -52,6 +52,28 @@ try {
   };
   await page.goto(url);
   await rows.first().waitFor();
+  assert.equal(await rows.count(), 20);
+  assert.equal(await page.getByLabel('실행 선택').getAttribute('title'), 'synthetic-v3-seed-42');
+  const large = await download('JSON 저장');
+  const fleet = JSON.parse(large.buffer);
+  assert.deepEqual(
+    [fleet.inputCount, fleet.successCount, fleet.failureCount, fleet.duplicateCount],
+    [20000, 15000, 3000, 2000],
+  );
+  const { readRun } = await import('../src/compare/comparison.ts');
+  const { validateRun } = await import('../src/model.ts');
+  const { readEventFile } = await import('../src/compare/eventFile.ts');
+  assert.equal((await readRun(new Blob([large.buffer]), validateRun)).outcomes.length, 20000);
+  const allEvents = await download('이벤트 JSON');
+  assert.equal((await readEventFile(new File([allEvents.buffer], allEvents.name))).outcomes.length, 20000);
+  await page.getByLabel('그래프 센서').fill('sensor-9999');
+  await page.getByLabel('센서 선택').fill('sensor-9999');
+  assert.equal(await rows.count(), 2);
+  assert.equal(await rows.last().locator('td').first().innerText(), '20000');
+  await button('중복').click();
+  assert.equal(await rows.count(), 1);
+  assert.equal((await page.locator('.legend option').count()) <= 24, true);
+  await page.getByLabel('실행 선택').selectOption('0');
   assert.equal(await rows.count(), 12);
   const first = await download('JSON 저장');
   await button('실패').click();

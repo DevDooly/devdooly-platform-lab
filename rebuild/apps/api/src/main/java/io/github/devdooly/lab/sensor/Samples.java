@@ -63,4 +63,30 @@ public final class Samples {
         }
         return List.copyOf(readings);
     }
+
+    /** v3는 1만 대가 한 번씩 전송한 뒤 두 번째 전송에서만 오류를 섞는다. */
+    public static List<Reading> fleet() {
+        var readings = new ArrayList<Reading>(20_000);
+        for (int round = 0; round < 2; round++) {
+            for (int index = 0; index < 10_000; index++) {
+                String label = Integer.toString(10_000 + index).substring(1);
+                String sensor = "sensor-" + label;
+                String id = "fleet-" + label;
+                double value = (200 + index % 150) / 10.0;
+                if (round == 0) {
+                    readings.add(new Reading(id + "-a", sensor, "2026-03-01T00:00:00Z", value));
+                    continue;
+                }
+                int kind = index % 10;
+                String time = switch (kind) {
+                    case 5 -> "not-a-timestamp";
+                    case 6 -> "2026-02-28T23:59:59Z";
+                    default -> "2026-03-01T00:01:00Z";
+                };
+                readings.add(new Reading(id + (kind >= 8 ? "-a" : "-b"), sensor, time,
+                        kind == 7 ? 120.0 : (210 + index % 150) / 10.0));
+            }
+        }
+        return List.copyOf(readings);
+    }
 }

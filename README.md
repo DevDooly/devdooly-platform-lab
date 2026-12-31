@@ -4,7 +4,9 @@
 
 센서가 같은 이벤트를 두 번 보내면 어떻게 처리해야 할까요? 처리하던 서버가 꺼져도 결과를 믿을 수 있을까요? Java와 Spring Boot로 합성 센서 데이터를 처리하고, Kafka 재전달과 K3s 노드 장애를 재현한 개인 프로젝트입니다.
 
-로그인 없이 실험 당시의 기록을 살펴볼 수 있습니다. **[실행 비교](https://devdooly-platform-lab.devdooly.workers.dev/#compare)**에서 입력 12건 중 실패 3건과 중복 2건이 교정 후 어떻게 달라지는지 확인해 보세요. **[플랫폼](https://devdooly-platform-lab.devdooly.workers.dev/#platform)**에서는 VM을 한 대씩 끈 세 차례의 실험에서 워커가 작업을 이어받고 저장된 결과를 복구한 과정을 볼 수 있습니다.
+[첫 화면](https://devdooly-platform-lab.devdooly.workers.dev/#lab)에는 **센서 1만 대가 보낸 2만 건**을 Java로 판정한 기록이 열립니다. 성공 15,000건, 실패 3,000건, 중복 2,000건입니다. `sensor-9999`를 검색하면 10,000번째 입력과 20,000번째 재전송을 나란히 볼 수 있습니다. [입력 규칙과 기대값](rebuild/tests/scenarios/README.md)
+
+**[실행 비교](https://devdooly-platform-lab.devdooly.workers.dev/#compare)**에서 입력 12건 중 실패 3건과 중복 2건이 교정 후 어떻게 달라지는지 확인해 보세요. **[플랫폼](https://devdooly-platform-lab.devdooly.workers.dev/#platform)**에서는 VM을 한 대씩 끈 세 차례의 실험에서 워커가 작업을 이어받고 저장된 결과를 복구한 과정을 볼 수 있습니다.
 
 [포트폴리오](https://devdooly.github.io/devdooly-platform-lab/) · [GitHub Pages 데모](https://devdooly.github.io/devdooly-platform-lab/rebuild/) · [재구현 로드맵](rebuild/docs/ROADMAP.md) · [원본 범위·다음 작업](docs/AUTONOMOUS_WORK.md) · [시작 안내](docs/START_HERE.md) · [진행 목록](docs/ROADMAP.md) · [다음 개발 계획](docs/NEXT_STEPS.md)
 

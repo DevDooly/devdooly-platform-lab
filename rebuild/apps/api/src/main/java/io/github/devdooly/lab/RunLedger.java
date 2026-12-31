@@ -91,7 +91,7 @@ class RunLedger {
     }
 
     List<Outcome> outcomes(String id) {
-        return db.query("SELECT * FROM lab_event WHERE run_id=? ORDER BY seq_no LIMIT 1001", (row, n) ->
+        return db.query("SELECT * FROM lab_event WHERE run_id=? ORDER BY seq_no LIMIT 20001", (row, n) ->
             new Outcome(row.getInt("seq_no"), row.getString("event_id"), row.getString("sensor_id"),
                 row.getString("event_time"), row.getObject("reading_value", Double.class),
                 row.getString("verdict"), row.getString("reason")), id);

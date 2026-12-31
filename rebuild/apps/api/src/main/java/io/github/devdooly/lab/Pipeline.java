@@ -43,7 +43,7 @@ class Pipeline {
         }
     }
 
-    // Three fixed sources form the complete allowlist. A message never supplies a file path or payload.
+    // Fixed scenarios form the complete allowlist. A message never supplies a file path or payload.
     void reconcile(Dispatch transport) {
         var pending = new LinkedHashMap<String, String>();
         var sources = new LinkedHashMap<String, String>();

@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -34,8 +35,18 @@ const samples = [
     counts: [1000, 500, 300, 200],
     digest: '0867b7f07c4638ead07dbc6f918e44ddc81785e92be13d33fcaac4cb6f2ce9f1',
   },
+  {
+    id: 'synthetic-v3-seed-42',
+    name: '센서 1만 대',
+    scenario: 'sensor-validation-v3',
+    seed: 42,
+    description: '센서 10,000대가 두 번씩 보낸 20,000건에서 중복 ID와 시각·범위 오류를 찾습니다.',
+    counts: [20000, 15000, 3000, 2000],
+    digest: '7191f6f449dfe5e326696a2545d5c31cf929e01eca0171aa273d513c04f5e43e',
+  },
 ];
 
+export const fleetPath = 'demo/runs/synthetic-v3-seed-42';
 export const paths = [
   'demo/runs',
   ...samples.map(({ id }) => 'demo/runs/' + id),
@@ -161,7 +172,12 @@ export function validateRecording(record) {
 // 빌드는 저장된 JSON만 읽는다. 발행 단계에서 로컬 서버나 운영 API에 연결하지 않는다.
 export function pagesRecording() {
   const text = readFileSync(new URL('./recording.json', import.meta.url), 'utf8');
-  const { capturedAt, responses } = validateRecording(JSON.parse(text));
+  const record = JSON.parse(text);
+  const fleet = gunzipSync(readFileSync(new URL('./fleet.json.gz', import.meta.url)), {
+    maxOutputLength: 8 * 1024 * 1024,
+  });
+  record.responses[fleetPath] = JSON.parse(fleet.toString('utf8'));
+  const { capturedAt, responses } = validateRecording(record);
   return {
     capturedAt,
     integration: {

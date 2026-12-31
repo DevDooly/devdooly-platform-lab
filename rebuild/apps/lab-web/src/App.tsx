@@ -21,7 +21,7 @@ const pages: Record<string, string> = {
 
 function download(run: Run) {
   const document = recorded ? { ...run, source: { mode: 'recorded', capturedAt } } : run;
-  save(run.id + '.json', JSON.stringify(document, null, 2), 'application/json');
+  save(run.id + '.json', JSON.stringify(document), 'application/json');
 }
 
 function Lab({ runs, run, select }: { runs: Run[]; run: Run; select: (id: string) => void }) {
@@ -79,7 +79,7 @@ function Lab({ runs, run, select }: { runs: Run[]; run: Run; select: (id: string
 
 export default function App() {
   const [snapshot, save] = useState<Snapshot>();
-  const [selectedId, select] = useState<string>();
+  const [selectedId, select] = useState<string | undefined>('synthetic-v3-seed-42');
   const selected = snapshot?.runs.find((run) => run.id === selectedId) ?? snapshot?.runs[0];
   const [page, go] = useState('lab');
   const [tick, refresh] = useState(0);
@@ -98,7 +98,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
     wait(true);
     load(signal)
       .then((result) => {

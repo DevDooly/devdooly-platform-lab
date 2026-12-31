@@ -11,7 +11,9 @@ record Scenario(String id, String name, String version, int seed, String descrip
         new Scenario("synthetic-v1-seed-43", "오류 교정", "sensor-corrected-v1", 43,
             "기준 데이터에서 실패하거나 중복된 다섯 행만 교정했습니다.", Samples.forSeed(43)),
         new Scenario("synthetic-v2-seed-42", "센서 100개", "sensor-validation-v2", 42,
-            "센서마다 같은 열 가지 입력을 반복해 센서 간 판정이 독립적인지 확인합니다.", Samples.maximum())
+            "센서마다 같은 열 가지 입력을 반복해 센서 간 판정이 독립적인지 확인합니다.", Samples.maximum()),
+        new Scenario("synthetic-v3-seed-42", "센서 1만 대", "sensor-validation-v3", 42,
+            "센서 10,000대가 두 번씩 보낸 20,000건에서 중복 ID와 시각·범위 오류를 찾습니다.", Samples.fleet())
     );
 
     static Scenario byId(String id) {

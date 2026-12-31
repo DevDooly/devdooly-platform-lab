@@ -505,3 +505,24 @@ footer a {
     display: none;
   }
 }
+
+.legend input.sensor-id,
+.controls input.sensor-id {
+  background: white;
+  border: 1px solid #d9e0e1;
+  border-radius: 7px;
+  padding: 5px 8px;
+  color: #30464a;
+  font-size: 13px;
+  width: 128px;
+  min-width: 0;
+  flex: 0 1 128px;
+}
+.controls input.sensor-id {
+  height: 38px;
+}
+.controls input.sensor-id:focus,
+.legend input.sensor-id:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}

@@ -1,3 +1,4 @@
+import SensorPicker from './SensorPicker.tsx';
 import { useState } from 'react';
 import { Icon } from './Icon.tsx';
 import { labels, type Run } from './model.ts';
@@ -48,7 +49,7 @@ export function Distribution({ run, select }: { run: Run; select: (s: string) =>
             <button key={key} onClick={() => select(key)} title={labels[key] + ' 이벤트 보기'}>
               <i className={key} />
               {labels[key]}
-              <b>{count}</b>
+              <b>{count.toLocaleString('ko-KR')}</b>
               <span>{((100 * count) / run.inputCount).toFixed(1)}%</span>
             </button>
           ))}
@@ -73,7 +74,7 @@ export function Plot({ run }: { run: Run }) {
   const lo = Math.floor((max + min) / 2 - step * 2);
   const start = Date.parse(times[0]);
   const duration = Date.parse(times.at(-1)!) - start;
-  const ticks = duration % 60000 === 0 ? 3 : 4;
+  const ticks = duration === 0 ? 0 : duration % 60000 === 0 ? 3 : 4;
   const x = (index: number) => (duration ? (100 * (Date.parse(times[index]) - start)) / duration : 50);
   const y = (value: number) => 100 - ((value - lo) / (step * 4)) * 100;
   return (
@@ -85,11 +86,7 @@ export function Plot({ run }: { run: Run }) {
         </h2>
         <div className="legend">
           {all.length > 2 ? (
-            <select aria-label="그래프 센서" value={selected} onChange={(e) => setSelected(e.target.value)}>
-              {all.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
+            <SensorPicker ids={all} label="그래프 센서" value={selected} onSelect={setSelected} />
           ) : (
             sensors.map((sensor, i) => (
               <button
@@ -121,7 +118,7 @@ export function Plot({ run }: { run: Run }) {
           </div>
         ))}
         {Array.from({ length: ticks + 1 }, (_, i) => {
-          const ratio = i / ticks;
+          const ratio = ticks ? i / ticks : 0.5;
           const time = new Date(start + duration * ratio).toISOString();
           return (
             <span className="time" key={i} style={{ left: ratio * 100 + '%' }}>

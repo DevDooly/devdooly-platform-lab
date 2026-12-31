@@ -1,3 +1,4 @@
+import { maxEvents, maxFileBytes } from '../limits.ts';
 import { parseUniqueJson } from './eventFile.ts';
 import type { Outcome, Run } from '../model.ts';
 
@@ -147,12 +148,12 @@ export function comparisonReport(a: Run, b: Run, source: string, filter: Filter,
 }
 
 export async function readRun(blob: Blob, validate: (value: unknown) => Run): Promise<Run> {
-  const limit = 1_048_576;
+  const limit = maxFileBytes;
   if (blob.size > limit) throw new Error('size');
   const buffer = await blob.arrayBuffer();
   if (buffer.byteLength > limit) throw new Error('size');
   const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
   const run = validate(parseUniqueJson(text));
-  if (run.outcomes.length > 1000) throw new Error('rows');
+  if (run.outcomes.length > maxEvents) throw new Error('rows');
   return run;
 }
